@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+coverage/
+
+# 실제 URL과 시크릿이 들어가는 환경변수 파일은 커밋하지 않는다.
+.env*
+!.env.example
+
+*.log
+.DS_Store
