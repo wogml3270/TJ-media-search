@@ -1,0 +1,31 @@
+name: Sync latest TJ songs
+
+on:
+  schedule:
+    # 매일 한국 시간 오전 3시 20분에 실행한다.
+    - cron: "20 18 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: sync-latest-tj-songs
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run scrape:latest
+        env:
+          TJ_BASE_URL: ${{ secrets.TJ_BASE_URL }}
+          TJ_USER_AGENT: ${{ secrets.TJ_USER_AGENT }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SCRAPER_WRITE_ENABLED: "true"
+          LATEST_MONTH_COUNT: "2"

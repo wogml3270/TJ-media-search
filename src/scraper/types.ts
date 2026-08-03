@@ -21,6 +21,7 @@ export interface SongRecord {
   has_music_video: boolean;
   badges: string[];
   source_url: string;
+  published_at?: string | null;
   last_seen_at: string;
   updated_at: string;
 }

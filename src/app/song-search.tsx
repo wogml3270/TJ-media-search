@@ -234,7 +234,7 @@ export function SongSearch() {
     <div className="grid grid-cols-2 gap-2 lg:flex"><button type="submit" disabled={loading} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#4a154b] px-5 font-bold text-white disabled:opacity-60">{loading && <span className="loading-spinner on-dark" aria-hidden="true" />}{loading ? "검색 중…" : "검색"}</button><button type="button" onClick={handleReset} disabled={loading} className="min-h-12 rounded-full border border-[#4a154b] bg-white px-5 font-bold text-[#4a154b] disabled:opacity-60">초기화</button></div>
   </div>;
 
-  return <section className="mt-[clamp(1.25rem,6vw,2rem)] grid w-full max-w-5xl gap-[clamp(1rem,4vw,1.5rem)]">
+  return <section className="grid w-full gap-[clamp(1rem,4vw,1.5rem)]">
     <form ref={searchFormRef} onSubmit={handleSubmit} className="rounded-[clamp(0.9rem,4vw,1.25rem)] border border-white/70 bg-white p-[clamp(1rem,5vw,1.5rem)] shadow-sm md:sticky md:top-2 md:z-30 md:self-start md:bg-white/95 md:shadow-lg md:backdrop-blur-md">
       {renderSearchFields("primary")}
     </form>

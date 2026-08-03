@@ -7,8 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "scrape:test": "tsx --env-file=.env.local src/scraper/run.ts",
-    "scrape:all": "tsx --env-file=.env.local src/scraper/crawl-all.ts",
+    "scrape:test": "tsx --env-file-if-exists=.env.local src/scraper/run.ts",
+    "scrape:all": "tsx --env-file-if-exists=.env.local src/scraper/crawl-all.ts",
+    "scrape:latest": "tsx --env-file-if-exists=.env.local src/scraper/sync-latest.ts",
     "test": "tsx --test tests/**/*.test.ts"
   },
   "dependencies": {
