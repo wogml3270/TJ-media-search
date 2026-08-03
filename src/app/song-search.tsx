@@ -36,6 +36,7 @@ interface SearchResponse {
   sourcePagesScanned: number;
   truncated: boolean;
   nextCursor: string | null;
+  source?: "supabase";
 }
 
 const DEFAULT_QUERY: SearchQuery = {
@@ -250,7 +251,7 @@ export function SongSearch() {
     {result && activeQuery?.searchType === "0" && (visibleSections.length > 0
       ? <div key={queryToUrl(activeQuery)} className="result-enter grid gap-[clamp(2rem,10vw,4rem)]">{visibleSections.map((section) => <section key={section.type} className="grid gap-4"><div className="flex items-center justify-between"><h2 className="text-[clamp(1.5rem,7vw,2.25rem)] font-bold">{section.label}</h2><button type="button" onClick={() => handleMore(section.type)} className="min-h-11 px-2 font-semibold text-[#4a154b]">더 보기 →</button></div><SongList songs={section.songs} keyword={keyword} /></section>)}</div>
       : <p className="rounded-xl bg-white p-6 text-center text-stone-500">일치하는 결과가 없습니다.</p>)}
-    {result && activeQuery && activeQuery.searchType !== "0" && <div key={queryToUrl(activeQuery)} className="result-enter grid gap-4"><div className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">현재 {result.parsed}곡 · TJ 원본 {result.sourcePagesScanned}페이지 확인</div><SongList songs={result.songs} keyword={keyword} />
+    {result && activeQuery && activeQuery.searchType !== "0" && <div key={queryToUrl(activeQuery)} className="result-enter grid gap-4"><div className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">현재 {result.parsed}곡 · {result.source === "supabase" ? "저장된 곡 데이터에서 검색" : `TJ 원본 ${result.sourcePagesScanned}페이지 확인`}</div><SongList songs={result.songs} keyword={keyword} />
       {result.songs.length > 0 && search.hasNextPage && <button type="button" disabled={search.isFetchingNextPage} onClick={() => void search.fetchNextPage()} className="min-h-12 rounded-full bg-[#4a154b] px-5 font-bold text-white disabled:opacity-60">{search.isFetchingNextPage ? "더 찾는 중…" : "검색 결과 더 불러오기"}</button>}
     </div>}
   </section>;

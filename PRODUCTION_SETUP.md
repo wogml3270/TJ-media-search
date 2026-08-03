@@ -8,6 +8,7 @@ Supabase Dashboard의 SQL Editor에서 아래 파일을 번호 순서대로 실�
 2. `supabase/migrations/002_add_song_badges.sql`
 3. `supabase/migrations/003_add_lyrics_and_metadata.sql`
 4. `supabase/migrations/004_add_song_published_at.sql`
+5. `supabase/migrations/005_add_song_nation_type.sql`
 
 ## 2. 서버 환경변수 설정
 

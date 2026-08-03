@@ -160,7 +160,10 @@ async function crawlAllSongs(): Promise<void> {
     const sourceUrl = buildTjSearchUrl(config.baseUrl, params);
     const html = await fetchWithRetry(sourceUrl.toString(), config.userAgent);
     const totalPages = checkpoint.totalPages ?? parseTotalPages(html);
-    const songs = deduplicatePage(parseSongs(html).map((song) => normalizeSong(song, sourceUrl.toString())));
+    const songs = deduplicatePage(parseSongs(html).map((song) => ({
+      ...normalizeSong(song, sourceUrl.toString()),
+      nation_type: nationType,
+    })));
     const saved = await saveSongs(songs);
 
     checkpoint.totalPages = totalPages;
