@@ -1,11 +1,13 @@
-import { ScrapeButton } from "./scrape-button";
+import { SongSearch } from "./song-search";
 
 export default function Home() {
   return (
-    <main>
-      <h1>노래 검색</h1>
-      <p>한 페이지에서 최대 5곡만 가져오는 안전한 테스트 모드입니다.</p>
-      <ScrapeButton />
+    <main className="grid min-h-dvh place-items-start px-[clamp(1rem,5vw,2rem)] py-[clamp(1.5rem,7vw,3rem)] text-center md:place-items-center">
+      <div className="grid w-full justify-items-center">
+        <h1 className="text-[clamp(2rem,10vw,3.5rem)] font-bold tracking-tight text-[#4a154b]">TJ 노래 검색</h1>
+        <p className="mt-2 text-[clamp(0.9rem,4vw,1.1rem)] text-stone-600">기억나는 곡 제목이나 가수로 검색해보세요.</p>
+        <SongSearch />
+      </div>
     </main>
   );
 }

@@ -5,7 +5,14 @@ import { scrapeSongs } from "./scrape";
  * 초기 버전은 데이터를 저장하지 않고 최대 5건의 요약만 출력한다.
  */
 export async function runScraper(): Promise<void> {
-  const result = await scrapeSongs();
+  const result = await scrapeSongs({
+    nationType: "KOR",
+    searchType: "1",
+    searchText: process.env.TJ_SEARCH_TEXT?.trim() || "좋니",
+    page: 1,
+    pageSize: 15,
+    exactMatch: false,
+  });
 
   console.table(
     result.songs.map(({ tj_number, title, artist }) => ({ tj_number, title, artist })),

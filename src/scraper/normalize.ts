@@ -21,6 +21,7 @@ export function normalizeSong(
   sourceUrl: string,
   now = new Date(),
 ): SongRecord {
+  const collectedAt = now.toISOString();
   const optionalText = (value?: string) => {
     const cleaned = cleanText(value ?? "");
     return cleaned || null;
@@ -32,7 +33,11 @@ export function normalizeSong(
     artist: cleanText(rawSong.artist),
     composer: optionalText(rawSong.composer),
     lyricist: optionalText(rawSong.lyricist),
+    accompaniment_type: rawSong.accompanimentType,
+    has_music_video: rawSong.hasMusicVideo,
+    badges: rawSong.badges,
     source_url: sourceUrl,
-    last_seen_at: now.toISOString(),
+    last_seen_at: collectedAt,
+    updated_at: collectedAt,
   };
 }
