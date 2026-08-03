@@ -8,4 +8,6 @@ coverage/
 !.env.example
 
 *.log
+.crawl-all-checkpoint.json
+.crawl-all-checkpoint.json.tmp
 .DS_Store

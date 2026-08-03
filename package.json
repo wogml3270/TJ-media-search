@@ -8,9 +8,11 @@
     "start": "next start",
     "lint": "eslint .",
     "scrape:test": "tsx --env-file=.env.local src/scraper/run.ts",
+    "scrape:all": "tsx --env-file=.env.local src/scraper/crawl-all.ts",
     "test": "tsx --test tests/**/*.test.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.112.0",
     "@tanstack/react-query": "^5.101.4",
     "cheerio": "latest",

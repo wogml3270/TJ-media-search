@@ -5,7 +5,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  * publishable key는 쓰기 권한용 키가 아니므로 저장 모드에서 거부한다.
  */
 export function createSupabaseServerClient(): SupabaseClient {
-  const url = process.env.SUPABASE_URL?.trim() ?? "";
+  const url = process.env.SUPABASE_URL?.trim() || process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? "";
 
   if (!url) throw new Error("SUPABASE_URL이 비어 있습니다.");

@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { clearRecentSearches, readRecentSearches, saveRecentSearch, type RecentSearch } from "@/lib/recent-searches";
 
 type NationType = "KOR" | "ENG" | "JPN";
 type SearchType = "0" | "1" | "2" | "4" | "8" | "16";
@@ -107,6 +108,8 @@ export function SongSearch() {
   const [activeQuery, setActiveQuery] = useState<SearchQuery | null>(null);
   const [searchFormVisible, setSearchFormVisible] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<RecentSearch[]>([]);
+  const [recentSearchOwner, setRecentSearchOwner] = useState<"primary" | "drawer" | null>(null);
   const searchFormRef = useRef<HTMLFormElement>(null);
 
   /** 지정한 검색 조건을 활성화하면 React Query가 요청과 캐시 복원을 담당한다. */
@@ -188,30 +191,57 @@ export function SongSearch() {
     return () => observer.disconnect();
   }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); runSearch({ ...form, searchText: form.searchText.trim(), page: 1 }); setMobileDrawerOpen(false); }
+  /** 브라우저에 저장된 최근 검색어를 hydration 이후 복원한다. */
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => { if (active) setRecentSearches(readRecentSearches(window.localStorage)); });
+    return () => { active = false; };
+  }, []);
+
+  /** 사용자가 실행한 검색을 최근 검색어에 저장하고 실제 검색을 시작한다. */
+  function rememberAndRun(query: SearchQuery) {
+    const normalizedQuery = { ...query, searchText: query.searchText.trim(), page: 1 };
+    if (!normalizedQuery.searchText) return;
+    setRecentSearches(saveRecentSearch(window.localStorage, {
+      keyword: normalizedQuery.searchText,
+      nationType: normalizedQuery.nationType,
+      searchType: normalizedQuery.searchType,
+    }));
+    runSearch(normalizedQuery);
+    setMobileDrawerOpen(false);
+    setRecentSearchOwner(null);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); rememberAndRun(form); }
   function handleReset() { window.history.pushState({}, "", window.location.pathname); setForm(DEFAULT_QUERY); setActiveQuery(null); setMobileDrawerOpen(false); }
   function updateForm<K extends keyof SearchQuery>(key: K, value: SearchQuery[K]) { setForm((current) => ({ ...current, [key]: value })); }
   function handleMore(searchType: "1" | "2" | "4" | "8" | "16") { if (activeQuery) runSearch({ ...activeQuery, searchType, page: 1 }); }
+  function handleRecentSearch(searchItem: RecentSearch) {
+    const nationType = searchItem.nationType === "ENG" || searchItem.nationType === "JPN" ? searchItem.nationType : "KOR";
+    const searchType = ["0", "1", "2", "4", "8", "16"].includes(searchItem.searchType) ? searchItem.searchType as SearchType : "0";
+    rememberAndRun({ ...form, nationType, searchType, searchText: searchItem.keyword });
+  }
+  function handleClearRecentSearches() { clearRecentSearches(window.localStorage); setRecentSearches([]); }
 
   const keyword = activeQuery?.searchText ?? "";
   const visibleSections = result?.sections?.filter((section) => section.songs.length > 0) ?? [];
   /** 원본 폼과 모바일 드로어가 동일한 검색 조건 UI를 공유한다. */
-  const renderSearchFields = () => <div className="grid gap-4 lg:grid-cols-[8rem_9rem_minmax(15rem,1fr)_auto_auto] lg:items-end">
+  const renderSearchFields = (owner: "primary" | "drawer") => <div className="grid gap-4 lg:grid-cols-[8rem_9rem_minmax(15rem,1fr)_auto_auto] lg:items-end">
     <label className="grid gap-1.5 text-left text-sm font-bold">국가<select value={form.nationType} onChange={(event) => updateForm("nationType", event.target.value as NationType)} className="min-h-12 rounded-lg border border-stone-300 bg-white px-3 font-normal"><option value="KOR">국내곡</option><option value="ENG">팝송</option><option value="JPN">일본곡</option></select></label>
     <label className="grid gap-1.5 text-left text-sm font-bold">검색 기준<select value={form.searchType} onChange={(event) => updateForm("searchType", event.target.value as SearchType)} className="min-h-12 rounded-lg border border-stone-300 bg-white px-3 font-normal"><option value="0">통합검색</option><option value="1">곡 제목</option><option value="2">가수명</option><option value="4">작사가</option><option value="8">작곡가</option><option value="16">곡번호</option></select></label>
-    <label className="grid gap-1.5 text-left text-sm font-bold">검색어<input value={form.searchText} onChange={(event) => updateForm("searchText", event.target.value)} type="search" placeholder="곡 제목, 가수, 작사가 또는 작곡가" maxLength={100} required className="min-h-12 rounded-lg border border-stone-300 px-4 text-[clamp(1rem,4vw,1.1rem)] font-normal outline-none focus:border-[#4a154b] focus:ring-2 focus:ring-purple-100" /></label>
+    <div className="relative grid gap-1.5 text-left text-sm font-bold" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setRecentSearchOwner(null); }}><label htmlFor={`search-input-${owner}`}>검색어</label><input id={`search-input-${owner}`} value={form.searchText} onFocus={() => setRecentSearchOwner(owner)} onKeyDown={(event) => { if (event.key === "Escape") setRecentSearchOwner(null); }} onChange={(event) => updateForm("searchText", event.target.value)} type="search" placeholder="곡 제목, 가수, 작사가 또는 작곡가" maxLength={100} required className="min-h-12 rounded-lg border border-stone-300 px-4 text-[clamp(1rem,4vw,1.1rem)] font-normal outline-none focus:border-[#4a154b] focus:ring-2 focus:ring-purple-100" />{recentSearchOwner === owner && recentSearches.length > 0 && <div className="absolute inset-x-0 top-full z-40 mt-2 grid max-h-64 gap-1 overflow-y-auto rounded-xl border border-stone-200 bg-white p-2 shadow-2xl"><div className="flex items-center justify-between px-2 py-1"><span className="text-xs font-bold text-stone-500">최근 검색어</span><button type="button" onClick={handleClearRecentSearches} className="min-h-8 px-2 text-xs font-semibold text-stone-400">전체 삭제</button></div>{recentSearches.map((searchItem) => <button key={`${searchItem.keyword}-${searchItem.nationType}-${searchItem.searchType}`} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => handleRecentSearch(searchItem)} className="flex min-h-10 items-center rounded-lg px-3 text-left font-normal text-stone-700 hover:bg-purple-50 hover:text-[#4a154b]">{searchItem.keyword}</button>)}</div>}</div>
     <label className="flex min-h-12 items-center gap-2 whitespace-nowrap text-sm"><input checked={form.exactMatch} onChange={(event) => updateForm("exactMatch", event.target.checked)} type="checkbox" className="size-5 accent-[#4a154b]" /> 정확히 일치</label>
     <div className="grid grid-cols-2 gap-2 lg:flex"><button type="submit" disabled={loading} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#4a154b] px-5 font-bold text-white disabled:opacity-60">{loading && <span className="loading-spinner on-dark" aria-hidden="true" />}{loading ? "검색 중…" : "검색"}</button><button type="button" onClick={handleReset} disabled={loading} className="min-h-12 rounded-full border border-[#4a154b] bg-white px-5 font-bold text-[#4a154b] disabled:opacity-60">초기화</button></div>
   </div>;
 
   return <section className="mt-[clamp(1.25rem,6vw,2rem)] grid w-full max-w-5xl gap-[clamp(1rem,4vw,1.5rem)]">
     <form ref={searchFormRef} onSubmit={handleSubmit} className="rounded-[clamp(0.9rem,4vw,1.25rem)] border border-white/70 bg-white p-[clamp(1rem,5vw,1.5rem)] shadow-sm md:sticky md:top-2 md:z-30 md:self-start md:bg-white/95 md:shadow-lg md:backdrop-blur-md">
-      {renderSearchFields()}
+      {renderSearchFields("primary")}
     </form>
 
     {!searchFormVisible && mobileDrawerOpen && <button type="button" aria-label="검색 모달 닫기" onClick={() => setMobileDrawerOpen(false)} className="fixed inset-0 z-40 bg-stone-950/30 backdrop-blur-[2px] md:hidden" />}
     {!searchFormVisible && <div className={`mobile-search-sheet md:hidden ${mobileDrawerOpen ? "is-open" : ""}`}>
-      <form onSubmit={handleSubmit} className="max-h-[calc(100dvh-4rem)] overflow-y-auto rounded-b-2xl bg-white p-4 shadow-2xl">{renderSearchFields()}</form>
+      <form onSubmit={handleSubmit} className="max-h-[calc(100dvh-4rem)] overflow-y-auto rounded-b-2xl bg-white p-4 shadow-2xl">{renderSearchFields("drawer")}</form>
       <button type="button" aria-expanded={mobileDrawerOpen} aria-label={mobileDrawerOpen ? "검색창 닫기" : "검색창 열기"} onClick={() => setMobileDrawerOpen((open) => !open)} className="drawer-handle group mx-auto flex size-13 items-center justify-center rounded-b-2xl bg-[#4a154b] text-white shadow-xl active:scale-90"><svg className={`size-6 transition-transform duration-300 group-hover:scale-110 ${mobileDrawerOpen ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
     </div>}
 

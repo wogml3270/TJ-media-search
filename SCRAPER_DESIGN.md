@@ -198,7 +198,7 @@ SCRAPER_MAX_ITEMS=5
 1. Node.js + TypeScript 최소 프로젝트 구성
 2. 빈 `.env.example`과 `.gitignore` 작성
 3. 타입, 설정 검증, 정규화 함수 구현
-4. 재희가 제공한 테스트 URL에 맞춰 요청 함수 구현
+4. 제공한 테스트 URL에 맞춰 요청 함수 구현
 5. 실제 HTML에서 최소 fixture 생성
 6. DOM 선택자 확정 및 파서 테스트 작성
 7. 미리보기 실행 검증
