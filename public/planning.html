@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>노래 검색 웹 서비스 최종 기획서</title>
+<style>
+/* CSS Reset and Variables (Slacc Design System) */
+:root {
+  --primary: #4a154b;
+  --primary-deep: #481a54;
+  --primary-press: #611f69;
+  --primary-tint: #592466;
+  --on-primary: #ffffff;
+  --ink: #1d1d1d;
+  --ink-mute: #696969;
+  --link-blue: #1264a3;
+  --link-hover: #3860be;
+  --canvas: #ffffff;
+  --canvas-cream: #f4ede4;
+  --canvas-lavender: #f9f0ff;
+  --surface-elev: #ffffff;
+  --surface-aubergine: #4a154b;
+  --hairline: #e6e6e6;
+  --hairline-strong: #000000;
+  --semantic-error: #cc4117;
+  --semantic-success: #007a5a;
+  --on-aubergine-mute: #d9bdde;
+
+  --font-display: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-xxl: 48px;
+  --radius-pill: 90px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background-color: var(--canvas);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Typography */
+.display-xxl { font-family: var(--font-display); font-size: 64px; font-weight: 700; line-height: 1.12; letter-spacing: -0.768px; }
+.display-xl { font-family: var(--font-display); font-size: 58px; font-weight: 600; line-height: 1.25; letter-spacing: -0.464px; }
+.display-lg { font-family: var(--font-display); font-size: 50px; font-weight: 700; line-height: 1.12; letter-spacing: -0.6px; }
+.display-md { font-family: var(--font-display); font-size: 32px; font-weight: 700; line-height: 1.25; letter-spacing: -0.256px; }
+.heading-lg { font-family: var(--font-display); font-size: 24px; font-weight: 700; line-height: 1.33; letter-spacing: -0.096px; }
+.heading-md { font-family: var(--font-display); font-size: 22px; font-weight: 600; line-height: 1.4; letter-spacing: 0; }
+.heading-sm { font-family: var(--font-display); font-size: 18px; font-weight: 600; line-height: 1.56; letter-spacing: -0.0216px; }
+.body-lg { font-size: 18px; font-weight: 400; line-height: 1.55; letter-spacing: -0.0216px; }
+.body-md { font-size: 16px; font-weight: 400; line-height: 1.55; }
+.body-strong { font-size: 16px; font-weight: 700; line-height: 1.5; letter-spacing: 0.16px; }
+.micro-cap { font-size: 12px; font-weight: 700; line-height: 1.0; letter-spacing: 0.96px; text-transform: uppercase; }
+
+/* Buttons & Badges */
+.btn-primary {
+  display: inline-flex; justify-content: center; align-items: center;
+  background-color: var(--primary); color: var(--on-primary);
+  font-size: 16px; font-weight: 700; line-height: 1.38; letter-spacing: 0.2px;
+  border-radius: var(--radius-pill); padding: 14px 28px; text-decoration: none;
+  border: none; cursor: pointer; transition: background-color 0.2s;
+}
+.btn-primary:hover { background-color: var(--primary-press); }
+.pill-cap-shade {
+  display: inline-block;
+  background-color: var(--canvas-cream); color: var(--ink);
+  font-size: 12px; font-weight: 700; line-height: 1.0; letter-spacing: 0.96px; text-transform: uppercase;
+  border-radius: var(--radius-pill); padding: 4px 12px;
+}
+.pill-status-must { background-color: var(--primary-tint); color: white; padding: 4px 12px; border-radius: var(--radius-pill); font-size:12px; font-weight:700;}
+.pill-status-should { background-color: var(--canvas-lavender); color: var(--primary); padding: 4px 12px; border-radius: var(--radius-pill); font-size:12px; font-weight:700;}
+.pill-status-could { background-color: var(--hairline); color: var(--ink); padding: 4px 12px; border-radius: var(--radius-pill); font-size:12px; font-weight:700;}
+
+/* Layout Utilities */
+.container { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+.section-py { padding-top: 80px; padding-bottom: 80px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.flex-col { display: flex; flex-direction: column; gap: 16px; }
+.flex-row { display: flex; gap: 16px; align-items: center; }
+.mt-1 { margin-top: 4px; }
+.mt-2 { margin-top: 8px; }
+.mt-4 { margin-top: 16px; }
+
+/* Specialty Backgrounds */
+.pastel-mesh-bg {
+  position: relative;
+  background-color: var(--canvas-cream);
+  background-image: 
+    radial-gradient(circle at 10% 20%, rgba(255, 240, 230, 0.9) 0%, transparent 50%),
+    radial-gradient(circle at 90% 10%, rgba(233, 216, 255, 0.9) 0%, transparent 40%),
+    radial-gradient(circle at 80% 80%, rgba(212, 240, 219, 0.9) 0%, transparent 50%);
+  overflow: hidden;
+}
+.aubergine-band {
+  background-color: var(--surface-aubergine);
+  color: var(--on-primary);
+  border-radius: var(--radius-xl);
+  padding: 48px;
+}
+.footer-band {
+  background-color: var(--surface-aubergine);
+  color: var(--on-primary);
+  padding: 64px 24px 32px 24px;
+}
+
+/* Cards */
+.card {
+  background-color: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+}
+.card-floating {
+  background-color: var(--canvas);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 32px rgba(0,0,0,0.1);
+  padding: 32px;
+  position: relative;
+  z-index: 2;
+}
+
+/* Tables */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th {
+  background-color: var(--surface-aubergine); color: var(--on-primary);
+  font-family: var(--font-display); font-weight: 600; font-size: 16px;
+  padding: 16px;
+}
+td { padding: 16px; border-bottom: 1px solid var(--hairline); font-size: 16px; vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+.col-label { font-weight: 700; width: 25%; }
+
+/* Flowchart (Diagram 1) */
+.fc-container { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.fc-node {
+  background-color: #f9f0ff; border: 2px solid #d9bdde; color: var(--primary);
+  padding: 12px 24px; border-radius: 4px; font-weight: 700; text-align: center; min-width: 200px;
+}
+.fc-edge {
+  font-size: 14px; color: var(--ink-mute); font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.fc-edge::after { content: '↓'; font-weight: bold; color: var(--ink-mute); font-size: 18px; }
+.fc-split { display: flex; gap: 32px; justify-content: center; width: 100%; }
+.fc-branch { display: flex; flex-direction: column; align-items: center; gap: 12px; flex: 1; }
+.fc-diamond {
+  background-color: #f9f0ff; border: 2px solid #d9bdde; color: var(--primary);
+  padding: 12px; transform: rotate(45deg); width: 80px; height: 80px;
+  display: flex; justify-content: center; align-items: center; margin: 16px 0;
+}
+.fc-diamond-text { transform: rotate(-45deg); font-weight: 700; text-align: center; width: 100px; }
+
+/* Sequence Diagram (Diagram 2) */
+.seq-wrapper { min-width: 600px; position: relative; padding-top: 40px; padding-bottom: 20px; }
+.seq-headers {
+  display: flex; justify-content: space-between; position: absolute; top: 0; left: 0; right: 0;
+  font-weight: 700; color: var(--primary); font-size: 14px;
+}
+.seq-header { width: 25%; text-align: center; background: var(--canvas-lavender); padding: 8px; border-radius: 4px; border: 1px solid var(--primary-tint); }
+.seq-line { position: absolute; top: 38px; bottom: 0; width: 2px; background: var(--primary-tint); opacity: 0.3; }
+.seq-msg {
+  position: relative; z-index: 2; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600; color: var(--ink);
+  background-color: var(--canvas); border: 1px solid var(--hairline);
+  padding: 6px 12px; border-radius: var(--radius-pill); box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.seq-msg-return { background-color: var(--canvas-cream); border: 1px dashed var(--primary-tint); color: var(--primary); }
+.seq-alt-box {
+  border: 1px dashed var(--primary); padding: 12px; border-radius: 8px; margin: 12px 0;
+  background: rgba(249, 240, 255, 0.5); position: relative; z-index: 1;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .display-xxl { font-size: 40px; letter-spacing: -0.4px; }
+  .display-xl { font-size: 32px; }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .card, .aubergine-band { padding: 24px; }
+  .fc-split { gap: 16px; flex-direction: column; }
+  .fc-node { min-width: 140px; font-size: 14px; }
+  .table-wrapper { overflow-x: scroll; }
+}
+</style>
+</head>
+<body>
+
+<!-- Hero Section -->
+<section class="pastel-mesh-bg section-py">
+  <div class="container grid-2" style="align-items: center;">
+    <div class="flex-col">
+      <div><span class="pill-cap-shade">Final Requirement Document V2.0</span></div>
+      <h1 class="display-xxl" style="color: var(--primary);">노래 검색 웹 서비스</h1>
+      <p class="body-lg" style="color: var(--ink-mute);">자체 수집 파이프라인(Scraper) & Supabase DB 기반 초고속 노래방 검색 서비스</p>
+      <div class="mt-4">
+        <a href="#overview" class="btn-primary">상세 기획서 보기</a>
+      </div>
+    </div>
+    <div class="card-floating">
+      <h3 class="heading-md" style="color: var(--primary); margin-bottom: 12px;">기획 목적</h3>
+      <p class="body-md">비공식 API 의존성 및 외부 사이트 차단 리스크를 극복하기 위해, TJ미디어 직접 크롤링 수집 엔진 및 Supabase (PostgreSQL) DB를 구축하고 가사/분위기 기반의 초고속 노래 검색 서비스를 구현함.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 1. 프로젝트 개요 -->
+<section id="overview" class="section-py">
+  <div class="container flex-col">
+    <h2 class="display-xl">1. 프로젝트 개요</h2>
+    <div class="card mt-4" style="padding: 0; overflow: hidden;">
+      <div class="table-wrapper">
+        <table>
+          <tbody>
+            <tr>
+              <td class="col-label">프로젝트명</td>
+              <td class="body-strong">노래 검색 웹 서비스 (가칭)</td>
+            </tr>
+            <tr>
+              <td class="col-label">한 줄 슬로건</td>
+              <td class="body-strong" style="color: var(--primary);">"단 한 줄의 가사, 찰나의 기분으로 찾아내는 당신의 인생곡"</td>
+            </tr>
+            <tr>
+              <td class="col-label">주요 타깃</td>
+              <td>
+                <ul style="list-style: disc; margin-left: 20px; color: var(--ink-mute);" class="flex-col">
+                  <li>가사 일부나 멜로디의 분위기만 기억나 곡 제목과 노래방 번호를 찾고 싶은 이용자</li>
+                  <li>외부 음원 플랫폼 및 노래방 번호를 한눈에 직관적으로 확인하려는 사용자</li>
+                </ul>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. 데이터 수집 파이프라인 & 백엔드 아키텍처 -->
+<section class="section-py" style="background-color: var(--canvas-cream);">
+  <div class="container flex-col">
+    <h2 class="display-xl">2. 데이터 수집 파이프라인 & 백엔드 아키텍처</h2>
+    
+    <div class="card mt-4">
+      <h3 class="heading-lg" style="color: var(--primary); margin-bottom: 16px;">⚙️ 크롤링 & 데이터베이스 구축 전략 (Self-hosted Scraper)</h3>
+      <ul style="list-style: disc; margin-left: 20px; color: var(--ink-mute);" class="flex-col">
+        <li class="body-md"><strong style="color: var(--ink);">TJ미디어 직접 크롤링:</strong> Node.js (<code style="background:#eee;padding:2px 6px;border-radius:4px;">axios</code> + <code style="background:#eee;padding:2px 6px;border-radius:4px;">cheerio</code>)를 사용해 TJ미디어 검색 HTML을 직접 파싱.</li>
+        <li class="body-md"><strong style="color: var(--ink);">Supabase (PostgreSQL) 저장:</strong> 파싱된 곡 데이터(곡 번호, 제목, 가수, 작곡, 작사)를 <code style="background:#eee;padding:2px 6px;border-radius:4px;">tj_number</code> 기준 <code style="background:#eee;padding:2px 6px;border-radius:4px;">upsert</code> 처리하여 중복 방지 저장.</li>
+        <li class="body-md"><strong style="color: var(--ink);">Full-text Search 인덱싱:</strong> Supabase PostgreSQL의 전문 검색 기능을 활용하여 수만 건의 데이터 중 초고속 (100ms 이내) 검색 제공.</li>
+        <li class="body-md"><strong style="color: var(--ink);">자동화 스케줄러:</strong> GitHub Actions / Vercel Cron을 통해 주 1회 최신곡 데이터를 자동 동기화.</li>
+      </ul>
+      
+      <div style="background: var(--canvas-cream); padding: 24px; border-radius: 12px; margin-top: 24px; font-weight: 600; color: var(--primary); font-size: 14px; font-family: monospace; white-space: pre-wrap; line-height: 1.5;">[TJ미디어 웹사이트] ──(HTML Scraper: axios+cheerio)──> [Next.js API Route / Cron] │ (upsert 데이터 저장)
+▼
+[웹 클라이언트 (React)] &lt;──(초고속 Full-text Search)─── [Supabase PostgreSQL DB]</div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 사용자 페르소나 -->
+<section class="section-py">
+  <div class="container flex-col">
+    <h2 class="display-xl">3. 사용자 페르소나 (Target Persona)</h2>
+    <div class="aubergine-band mt-4">
+      <div class="grid-2">
+        <div class="flex-col">
+          <div><span class="pill-cap-shade" style="background: rgba(255,255,255,0.2); color: var(--on-primary);">Target Persona</span></div>
+          <h3 class="display-lg">김민지<br><span class="heading-lg" style="color: var(--on-aubergine-mute); font-weight:400;">21세, 대학생</span></h3>
+        </div>
+        <div class="flex-col" style="gap: 24px; justify-content: center;">
+          <div>
+            <h4 class="body-strong" style="color: var(--on-aubergine-mute);">상황 (Context)</h4>
+            <p class="body-md mt-2">카페에서 들은 노래가 가사 한 구절만 기억나 곡 제목과 노래방 번호를 검색하고 싶음.</p>
+          </div>
+          <div>
+            <h4 class="body-strong" style="color: var(--on-aubergine-mute);">니즈 (Needs)</h4>
+            <p class="body-md mt-2">복잡한 앱 설치 없이 브라우저에서 가사나 단어 입력만으로 해당 곡의 제목, 가사, TJ 노래방 번호를 빠르게 확인하고 싶음.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 핵심 기능 및 우선순위 -->
+<section class="section-py">
+  <div class="container flex-col">
+    <h2 class="display-xl">4. 핵심 기능 및 우선순위 (MoSCoW)</h2>
+    <div class="card mt-4" style="padding: 0; overflow: hidden;">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 20%;">우선순위</th>
+              <th style="width: 25%;">기능명</th>
+              <th>상세 내용</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="pill-status-must">Must Have</span></td>
+              <td class="body-strong">자체 크롤러 & DB 동기화 엔진</td>
+              <td class="body-md">TJ미디어 HTML 수집/파싱 및 Supabase DB 저장/업데이트 수집 엔진 구축</td>
+            </tr>
+            <tr>
+              <td><span class="pill-status-must">Must Have</span></td>
+              <td class="body-strong">통합 & 가사 DB 검색 Engine</td>
+              <td class="body-md">Supabase PostgreSQL 기반 초고속 곡 제목, 가수, 가사 키워드 검색 기능</td>
+            </tr>
+            <tr>
+              <td><span class="pill-status-must">Must Have</span></td>
+              <td class="body-strong">곡 상세 & 가사/노래방 번호</td>
+              <td class="body-md">앨범 정보, 전체 가사, TJ 노래방 곡 번호 표시 및 검색어 하이라이팅</td>
+            </tr>
+            <tr>
+              <td><span class="pill-status-should">Should Have</span></td>
+              <td class="body-strong">장르/태그 필터 검색</td>
+              <td class="body-md">#신나는, #감성적인 등 분위기 태그 및 연도/장르별 필터링 기능</td>
+            </tr>
+            <tr>
+              <td><span class="pill-status-should">Should Have</span></td>
+              <td class="body-strong">장애 대응 Fallback UI</td>
+              <td class="body-md">크롤링 실패 또는 DB 장애 시 내장 Mock 더미 데이터로 정상 서비스 유지</td>
+            </tr>
+            <tr>
+              <td><span class="pill-status-could">Could Have</span></td>
+              <td class="body-strong">최근 검색어 / 인기 키워드</td>
+              <td class="body-md">로컬 스토리지 기반 최근 검색 키워드 저장 및 인기 검색 태그 제공</td>
+            </tr>
+            <tr>
+              <td><span class="pill-status-could" style="background:var(--hairline); color:var(--ink-mute);">Won't Have</span></td>
+              <td class="body-strong">자체 음원 스트리밍 / 회원가입</td>
+              <td class="body-md">1차 버전에선 직접 음원 재생 및 회원가입/로그인 기능 구현 제외</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. 화면 흐름 -->
+<section class="section-py" style="background-color: var(--canvas-lavender);">
+  <div class="container flex-col">
+    <h2 class="display-xl">5. 화면 흐름 (User Journey & Flow)</h2>
+    <div class="card mt-4">
+      <div style="background: var(--canvas-cream); padding: 24px; border-radius: 12px; text-align: center; margin-bottom: 32px; font-weight:700; color:var(--primary); font-size:18px;">
+        [ 메인 검색 화면 ] <span style="color:var(--ink-mute); font-weight:400; font-size:14px; margin:0 8px;">──(키워드/가사 입력)──&gt;</span> [ 검색 결과 목록 ] <span style="color:var(--ink-mute); font-weight:400; font-size:14px; margin:0 8px;">──(곡 선택)──&gt;</span> [ 곡 상세 & 가사/노래방 번호 ]
+      </div>
+
+      <div class="table-wrapper">
+        <table style="border-top: 2px solid var(--hairline);">
+          <thead>
+            <tr>
+              <th style="width: 15%; background: var(--canvas); color: var(--ink-mute); border-bottom: 1px solid var(--hairline);">단계</th>
+              <th style="width: 25%; background: var(--canvas); color: var(--ink-mute); border-bottom: 1px solid var(--hairline);">화면명</th>
+              <th style="background: var(--canvas); color: var(--ink-mute); border-bottom: 1px solid var(--hairline);">핵심 구성 요소 및 인터랙션</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="body-strong">Step 1</td>
+              <td class="body-strong" style="color:var(--primary);">메인 검색 화면 (Home)</td>
+              <td class="body-md">중앙 검색창, 인기 검색어 태그 모음, 최근 검색어 관리</td>
+            </tr>
+            <tr>
+              <td class="body-strong">Step 2</td>
+              <td class="body-strong" style="color:var(--primary);">검색 결과 리스트 (Results)</td>
+              <td class="body-md">필터링(장르/연도), 곡 목록(앨범아트, 곡명, 가수, TJ 노래방 번호, 가사 스니펫)</td>
+            </tr>
+            <tr>
+              <td class="body-strong">Step 3</td>
+              <td class="body-strong" style="color:var(--primary);">곡 상세 페이지 (Details)</td>
+              <td class="body-md">곡 발매 정보, 전체 가사 보기, TJ 노래방 번호 크게 보기, 외부 링크 (YouTube)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. 기술 스택 & Supabase DB 스키마 -->
+<section class="section-py">
+  <div class="container flex-col">
+    <h2 class="display-xl">6. 기술 스택 & Supabase DB 스키마</h2>
+    
+    <div class="card mt-4" style="padding: 0; overflow: hidden;">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 20%;">영역</th>
+              <th>사용 기술 (Tech Stack)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="body-strong">Frontend</td>
+              <td class="body-md">Next.js (App Router), React, TypeScript, Tailwind CSS, Zustand</td>
+            </tr>
+            <tr>
+              <td class="body-strong">Scraper & API</td>
+              <td class="body-md">Node.js (<code style="background:#eee;padding:2px 6px;border-radius:4px;">axios</code>, <code style="background:#eee;padding:2px 6px;border-radius:4px;">cheerio</code>), Next.js Route Handlers</td>
+            </tr>
+            <tr>
+              <td class="body-strong">Database</td>
+              <td class="body-md">Supabase (PostgreSQL) - Full-text Search, Upsert 지원</td>
+            </tr>
+            <tr>
+              <td class="body-strong">Deployment</td>
+              <td class="body-md">Vercel (Cron Jobs 연동), GitHub Actions</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+    <div class="card mt-4" style="background-color: var(--canvas-lavender);">
+      <h3 class="heading-lg" style="color: var(--primary); margin-bottom: 16px;">🗄️ Supabase songs 테이블 구조 (Schema)</h3>
+      <ul style="list-style: disc; margin-left: 20px; color: var(--ink-mute);" class="flex-col">
+        <li class="body-md"><strong style="color: var(--ink);">id (uuid)</strong> : 고유 식별자 (Primary Key)</li>
+        <li class="body-md"><strong style="color: var(--ink);">tj_number (text)</strong> : TJ 노래방 곡 번호 (Unique Index)</li>
+        <li class="body-md"><strong style="color: var(--ink);">title (text) / artist (text)</strong> : 곡 제목 및 가수명</li>
+        <li class="body-md"><strong style="color: var(--ink);">composer (text) / lyricist (text)</strong> : 작곡가 및 작사가 정보</li>
+        <li class="body-md"><strong style="color: var(--ink);">lyrics (text)</strong> : 전체 가사 데이터 (Genius/외부 API 수집)</li>
+        <li class="body-md"><strong style="color: var(--ink);">created_at (timestamptz)</strong> : 수집 및 저장 일시</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer-band">
+  <div class="container flex-col" style="align-items: center; text-align: center; gap: 16px;">
+    <h2 class="display-lg">Find Your Song.</h2>
+    <p class="body-lg" style="color: var(--on-aubergine-mute);">프로젝트 상세 기획 및 디자인 가이드라인 준수 완료.</p>
+  </div>
+</footer>
+
+</body>
+</html>
