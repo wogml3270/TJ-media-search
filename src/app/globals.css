@@ -40,6 +40,10 @@ select {
   font: inherit;
 }
 
+button:hover:not(:disabled) {
+  cursor: pointer;
+}
+
 .mobile-search-sheet {
   position: fixed;
   inset: 0 0 auto;
