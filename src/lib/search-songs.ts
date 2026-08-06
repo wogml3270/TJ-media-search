@@ -9,16 +9,6 @@ const SECTION_DEFINITIONS: Array<{ type: SearchSectionType; label: string }> = [
   { type: "16", label: "곡 번호" },
 ];
 
-const FIELD_BY_TYPE = {
-  "1": "title",
-  "2": "artist",
-  "4": "lyricist",
-  "8": "composer",
-  "16": "tj_number",
-} as const;
-
-const PUBLIC_COLUMNS = "tj_number,title,artist,lyricist,composer,badges";
-
 interface PublicSong {
   tj_number: string;
   title: string;
@@ -45,6 +35,11 @@ interface DatabaseSearchResult {
 /** 사용자 입력이 PostgREST 검색 패턴을 확장하지 않도록 와일드카드를 제거한다. */
 function sanitizeKeyword(keyword: string): string {
   return keyword.replace(/[%_]/g, "").replace(/\s+/g, " ").trim();
+}
+
+/** 검색 비교 시 띄어쓰기와 영문 대소문자 차이를 제거한다. */
+export function compactSearchText(keyword: string): string {
+  return sanitizeKeyword(keyword).replace(/\s+/gu, "").toLocaleLowerCase();
 }
 
 /** 다음 DB offset을 URL에 직접 노출하지 않는 cursor로 변환한다. */
@@ -74,20 +69,15 @@ async function searchSection(
 ): Promise<{ songs: PublicSong[]; hasMore: boolean }> {
   const keyword = sanitizeKeyword(params.searchText);
   if (!keyword) return { songs: [], hasMore: false };
-  const field = FIELD_BY_TYPE[searchType];
   const client = createSupabaseServerClient();
-  let query = client
-    .from("songs")
-    .select(PUBLIC_COLUMNS)
-    .eq("nation_type", params.nationType)
-    .order("tj_number", { ascending: true })
-    .range(offset, offset + limit);
-
-  query = params.exactMatch
-    ? query.eq(field, keyword)
-    : query.ilike(field, `%${keyword}%`);
-
-  const { data, error } = await query;
+  const { data, error } = await client.rpc("search_songs_flexible", {
+    nation_filter: params.nationType,
+    field_type: searchType,
+    search_keyword: keyword,
+    exact_match: params.exactMatch,
+    result_limit: limit + 1,
+    result_offset: offset,
+  });
   if (error) throw new Error(`Supabase 검색 실패: ${error.message}`);
   const rows = (data ?? []) as unknown as PublicSong[];
   return { songs: rows.slice(0, limit), hasMore: rows.length > limit };

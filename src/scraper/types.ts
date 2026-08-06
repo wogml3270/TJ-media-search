@@ -34,7 +34,7 @@ export interface ScraperConfig {
   maxItems: number;
 }
 
-export const NATION_TYPES = ["KOR", "ENG", "JPN"] as const;
+export const NATION_TYPES = ["ALL", "KOR", "ENG", "JPN"] as const;
 export const SEARCH_TYPES = ["0", "1", "2", "4", "8", "16"] as const;
 export const PAGE_SIZES = [10, 15, 30, 50, 100] as const;
 

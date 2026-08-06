@@ -12,7 +12,10 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   try {
     const body = await request.json() as Record<string, unknown>;
-    const params = parseTjSearchParams(body);
+    const requestedPageSize = Number(body.pageSize);
+    // 한 요청이 DB 결과를 과도하게 읽지 않도록 UI 검색 API는 최대 30곡으로 제한한다.
+    const pageSize = requestedPageSize === 10 || requestedPageSize === 15 ? requestedPageSize : 30;
+    const params = parseTjSearchParams({ ...body, pageSize });
     const cursor = typeof body.cursor === "string" ? body.cursor : null;
     return NextResponse.json(await searchSongsFromDatabase(params, cursor));
   } catch (error: unknown) {

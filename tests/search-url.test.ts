@@ -20,3 +20,15 @@ test("검색어가 없는 URL은 초기 화면으로 처리한다", () => {
 test("곡번호 검색 기준을 URL에서 복원한다", () => {
   assert.equal(queryFromUrl("?q=70509&nation=KOR&type=16&page=1&size=10")?.searchType, "16");
 });
+
+test("결과 수가 없는 URL은 초기 조회량 30곡을 사용한다", () => {
+  assert.equal(queryFromUrl("?q=노래&nation=KOR&type=1")?.pageSize, 30);
+});
+
+test("30곡을 넘는 URL 조회량은 초기 조회량 30곡으로 복원한다", () => {
+  assert.equal(queryFromUrl("?q=노래&nation=KOR&type=1&size=100")?.pageSize, 30);
+});
+
+test("국가 값이 없으면 전체 국가 통합검색으로 복원한다", () => {
+  assert.equal(queryFromUrl("?q=히토리&type=1")?.nationType, "ALL");
+});

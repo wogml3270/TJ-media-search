@@ -24,3 +24,9 @@ test("빈 검색어와 허용되지 않은 결과 수를 거부한다", () => {
     /검색어/,
   );
 });
+
+test("국가 통합검색은 DB 전용이므로 TJ 원본 URL로 만들지 않는다", () => {
+  assert.throws(() => buildTjSearchUrl("https://www.tjmedia.com/song/accompaniment_search", {
+    nationType: "ALL", searchType: "1", searchText: "노래", page: 1, pageSize: 30, exactMatch: false,
+  }), /국가 통합검색/);
+});

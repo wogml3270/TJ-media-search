@@ -2,6 +2,8 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { AuthProvider } from "./auth-provider";
+import { SetlistProvider } from "./setlist-provider";
 
 /** 브라우저별 검색 캐시를 한 번만 만들고 전체 화면에 React Query를 제공한다. */
 export function QueryProvider({ children }: { children: ReactNode }) {
@@ -16,5 +18,5 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     },
   }));
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><AuthProvider><SetlistProvider>{children}</SetlistProvider></AuthProvider></QueryClientProvider>;
 }

@@ -3,8 +3,9 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clearRecentSearches, readRecentSearches, saveRecentSearch, type RecentSearch } from "@/lib/recent-searches";
+import { SetlistButton } from "./setlist-button";
 
-type NationType = "KOR" | "ENG" | "JPN";
+type NationType = "ALL" | "KOR" | "ENG" | "JPN";
 type SearchType = "0" | "1" | "2" | "4" | "8" | "16";
 
 interface SearchQuery {
@@ -40,7 +41,7 @@ interface SearchResponse {
 }
 
 const DEFAULT_QUERY: SearchQuery = {
-  nationType: "KOR", searchType: "0", searchText: "", page: 1, pageSize: 10, exactMatch: false,
+  nationType: "ALL", searchType: "0", searchText: "", page: 1, pageSize: 30, exactMatch: false,
 };
 
 /** URL 쿼리 문자열을 검증된 검색 상태로 변환한다. */
@@ -51,13 +52,13 @@ export function queryFromUrl(search: string): SearchQuery | null {
 
   const nation = params.get("nation");
   const type = params.get("type");
-  const size = Number(params.get("size") ?? 10);
+  const size = Number(params.get("size") ?? 30);
   return {
-    nationType: nation === "ENG" || nation === "JPN" ? nation : "KOR",
+    nationType: nation === "KOR" || nation === "ENG" || nation === "JPN" ? nation : "ALL",
     searchType: type === "1" || type === "2" || type === "4" || type === "8" || type === "16" ? type : "0",
     searchText,
     page: Math.max(1, Number(params.get("page") ?? 1) || 1),
-    pageSize: [10, 15, 30, 50, 100].includes(size) ? size : 10,
+    pageSize: [10, 15, 30].includes(size) ? size : 30,
     exactMatch: params.get("exact") === "1",
   };
 }
@@ -75,9 +76,13 @@ export function queryToUrl(query: SearchQuery): string {
 /** 검색어와 일치하는 문자열 부분을 안전하게 강조한다. */
 function highlightText(text: string | null, keyword: string): ReactNode {
   if (!text || !keyword) return text || "-";
-  const escapedKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const parts = text.split(new RegExp(`(${escapedKeyword})`, "gi"));
-  return parts.map((part, index) => part.toLocaleLowerCase() === keyword.toLocaleLowerCase()
+  const compactKeyword = keyword.replace(/\s+/gu, "");
+  if (!compactKeyword) return text;
+  const flexiblePattern = Array.from(compactKeyword)
+    .map((character) => character.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("\\s*");
+  const parts = text.split(new RegExp(`(${flexiblePattern})`, "gi"));
+  return parts.map((part, index) => index % 2 === 1
     ? <mark key={index} className="search-highlight">{part}</mark> : part);
 }
 
@@ -95,7 +100,7 @@ function SongList({ songs, keyword }: { songs: SongPreview[]; keyword: string })
     <ul className="grid gap-[clamp(0.65rem,3vw,1rem)] md:hidden">
       {songs.map((song) => <li key={song.tj_number} className="result-card grid gap-3 rounded-[clamp(0.8rem,4vw,1.1rem)] bg-white p-[clamp(1rem,4.5vw,1.4rem)] text-left shadow-sm">
         <div className="flex flex-wrap items-center gap-2">{song.badges.map((badge) => <span key={badge} className="rounded-full bg-purple-100 px-2.5 py-1 text-[clamp(0.7rem,3vw,0.8rem)] font-bold text-[#4a154b]">{badgeLabel(badge)}</span>)}</div>
-        <div><h3 className="text-[clamp(1.05rem,4.8vw,1.3rem)] font-bold leading-snug">{highlightText(song.title, keyword)}</h3><p className="mt-1 text-[clamp(0.9rem,3.8vw,1rem)] text-stone-600">{highlightText(song.artist, keyword)}</p></div>
+        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="text-[clamp(1.05rem,4.8vw,1.3rem)] font-bold leading-snug">{highlightText(song.title, keyword)}</h3><p className="mt-1 text-[clamp(0.9rem,3.8vw,1rem)] text-stone-600">{highlightText(song.artist, keyword)}</p></div><SetlistButton song={song} compact /></div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 border-t border-stone-200 pt-3 text-[clamp(0.78rem,3.4vw,0.9rem)]"><dt className="font-bold text-[#4a154b]">TJ</dt><dd>{song.tj_number}</dd><dt className="font-semibold">작사</dt><dd>{highlightText(song.lyricist, keyword)}</dd><dt className="font-semibold">작곡</dt><dd>{highlightText(song.composer, keyword)}</dd></dl>
       </li>)}
     </ul>
@@ -108,6 +113,7 @@ function SongList({ songs, keyword }: { songs: SongPreview[]; keyword: string })
             <th className="p-3">가수</th>
             <th className="p-3">작사가</th>
             <th className="p-3">작곡가</th>
+            <th className="p-3"><span className="sr-only">셋리스트</span></th>
           </tr>
         </thead>
         <tbody>
@@ -120,6 +126,7 @@ function SongList({ songs, keyword }: { songs: SongPreview[]; keyword: string })
               <td className="p-3">{highlightText(song.artist, keyword)}</td>
               <td className="p-3">{highlightText(song.lyricist, keyword)}</td>
               <td className="p-3">{highlightText(song.composer, keyword)}</td>
+              <td className="p-3"><SetlistButton song={song} compact /></td>
             </tr>
           ))}
         </tbody>
@@ -243,7 +250,7 @@ export function SongSearch() {
   function updateForm<K extends keyof SearchQuery>(key: K, value: SearchQuery[K]) { setForm((current) => ({ ...current, [key]: value })); }
   function handleMore(searchType: "1" | "2" | "4" | "8" | "16") { if (activeQuery) runSearch({ ...activeQuery, searchType, page: 1 }); }
   function handleRecentSearch(searchItem: RecentSearch) {
-    const nationType = searchItem.nationType === "ENG" || searchItem.nationType === "JPN" ? searchItem.nationType : "KOR";
+    const nationType = searchItem.nationType === "KOR" || searchItem.nationType === "ENG" || searchItem.nationType === "JPN" ? searchItem.nationType : "ALL";
     const searchType = ["0", "1", "2", "4", "8", "16"].includes(searchItem.searchType) ? searchItem.searchType as SearchType : "0";
     rememberAndRun({ ...form, nationType, searchType, searchText: searchItem.keyword });
   }
@@ -253,7 +260,7 @@ export function SongSearch() {
   const visibleSections = result?.sections?.filter((section) => section.songs.length > 0) ?? [];
   /** 원본 폼과 모바일 드로어가 동일한 검색 조건 UI를 공유한다. */
   const renderSearchFields = (owner: "primary" | "drawer") => <div className="grid gap-4 lg:grid-cols-[8rem_9rem_minmax(15rem,1fr)_auto_auto] lg:items-end">
-    <label className="grid gap-1.5 text-left text-sm font-bold">국가<select value={form.nationType} onChange={(event) => updateForm("nationType", event.target.value as NationType)} className="min-h-12 rounded-lg border border-stone-300 bg-white px-3 font-normal"><option value="KOR">국내곡</option><option value="ENG">팝송</option><option value="JPN">일본곡</option></select></label>
+    <label className="grid gap-1.5 text-left text-sm font-bold">국가<select value={form.nationType} onChange={(event) => updateForm("nationType", event.target.value as NationType)} className="min-h-12 rounded-lg border border-stone-300 bg-white px-3 font-normal"><option value="ALL">통합검색</option><option value="KOR">국내곡</option><option value="ENG">팝송</option><option value="JPN">일본곡</option></select></label>
     <label className="grid gap-1.5 text-left text-sm font-bold">검색 기준<select value={form.searchType} onChange={(event) => updateForm("searchType", event.target.value as SearchType)} className="min-h-12 rounded-lg border border-stone-300 bg-white px-3 font-normal"><option value="0">통합검색</option><option value="1">곡 제목</option><option value="2">가수명</option><option value="4">작사가</option><option value="8">작곡가</option><option value="16">곡번호</option></select></label>
     <div className="relative grid gap-1.5 text-left text-sm font-bold" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setRecentSearchOwner(null); }}><label htmlFor={`search-input-${owner}`}>검색어</label><input id={`search-input-${owner}`} value={form.searchText} onFocus={() => setRecentSearchOwner(owner)} onKeyDown={(event) => { if (event.key === "Escape") setRecentSearchOwner(null); }} onChange={(event) => updateForm("searchText", event.target.value)} type="search" placeholder="곡 제목, 가수, 작사가 또는 작곡가" maxLength={100} required autoComplete="off" className="min-h-12 rounded-lg border border-stone-300 px-4 text-[clamp(1rem,4vw,1.1rem)] font-normal outline-none focus:border-[#4a154b] focus:ring-2 focus:ring-purple-100" />{recentSearchOwner === owner && recentSearches.length > 0 && <div className="absolute inset-x-0 top-full z-40 mt-2 grid max-h-64 gap-1 overflow-y-auto rounded-xl border border-stone-200 bg-white p-2 shadow-2xl"><div className="flex items-center justify-between px-2 py-1"><span className="text-xs font-bold text-stone-500">최근 검색어</span><button type="button" onClick={handleClearRecentSearches} className="min-h-8 px-2 text-xs font-semibold text-stone-400 rounded-3xl">전체 삭제</button></div>{recentSearches.map((searchItem) => <button key={`${searchItem.keyword}-${searchItem.nationType}-${searchItem.searchType}`} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => handleRecentSearch(searchItem)} className="flex min-h-10 items-center rounded-lg px-3 text-left font-normal text-stone-700 hover:bg-purple-50 hover:text-[#4a154b]">{searchItem.keyword}</button>)}</div>}</div>
     <label className="flex min-h-12 items-center gap-2 whitespace-nowrap text-sm"><input checked={form.exactMatch} onChange={(event) => updateForm("exactMatch", event.target.checked)} type="checkbox" className="size-5 accent-[#4a154b]" /> 정확히 일치</label>
@@ -277,7 +284,7 @@ export function SongSearch() {
       ? <div key={queryToUrl(activeQuery)} className="result-enter grid gap-[clamp(2rem,10vw,4rem)]">{visibleSections.map((section) => <section key={section.type} className="grid gap-4"><div className="flex items-center justify-between"><h2 className="text-[clamp(1.5rem,7vw,2.25rem)] font-bold">{section.label}</h2><button type="button" onClick={() => handleMore(section.type)} className="min-h-11 px-2 font-semibold text-[#4a154b] rounded-3xl">더 보기 →</button></div><SongList songs={section.songs} keyword={keyword} /></section>)}</div>
       : <p className="rounded-xl bg-white p-6 text-center text-stone-500">일치하는 결과가 없습니다.</p>)}
     {result && activeQuery && activeQuery.searchType !== "0" && <div key={queryToUrl(activeQuery)} className="result-enter grid gap-4"><div className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">현재 {result.parsed}곡 · {result.source === "supabase" ? "저장된 곡 데이터에서 검색" : `TJ 원본 ${result.sourcePagesScanned}페이지 확인`}</div><SongList songs={result.songs} keyword={keyword} />
-      {result.songs.length > 0 && search.hasNextPage && <button type="button" disabled={search.isFetchingNextPage} onClick={() => void search.fetchNextPage()} className="min-h-12 rounded-full bg-[#4a154b] px-5 font-bold text-white disabled:opacity-60">{search.isFetchingNextPage ? "더 찾는 중…" : "검색 결과 더 불러오기"}</button>}
+      {result.songs.length > 0 && search.hasNextPage && <button type="button" disabled={search.isFetchingNextPage} onClick={() => void search.fetchNextPage()} className="min-h-12 rounded-full bg-[#4a154b] px-5 font-bold text-white disabled:opacity-60">{search.isFetchingNextPage ? "검색 결과를 더 불러오는 중…" : "검색 결과 더 불러오기"}</button>}
     </div>}
   </section>;
 }

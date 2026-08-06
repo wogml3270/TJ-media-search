@@ -48,6 +48,7 @@ export function parseTjSearchParams(input: unknown): TjSearchParams {
  * @returns TJ 검색 파라미터가 포함된 URL
  */
 export function buildTjSearchUrl(baseUrl: string, params: TjSearchParams): URL {
+  if (params.nationType === "ALL") throw new Error("TJ 원본 요청에는 국가 통합검색을 사용할 수 없습니다.");
   const url = new URL(baseUrl);
   url.searchParams.set("nationType", params.nationType);
   url.searchParams.set("strType", params.searchType);
