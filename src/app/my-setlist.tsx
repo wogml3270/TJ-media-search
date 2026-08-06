@@ -1,16 +1,53 @@
 "use client";
 
+import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, type DragEndEvent, useSensor, useSensors } from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
+import type { SetlistSong } from "@/lib/setlist-storage";
 import { useAuth } from "./auth-provider";
 import { useSetlist } from "./setlist-provider";
+
+/** 한 곡을 마우스·터치·키보드로 이동할 수 있는 셋리스트 행으로 렌더링한다. */
+function SortableSetlistItem({ song, onRemove }: { song: SetlistSong; onRemove: (tjNumber: string) => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: song.tj_number });
+  return <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`result-card flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ${isDragging ? "relative z-20 scale-[1.02] opacity-80 shadow-xl" : ""}`}>
+    <button type="button" {...attributes} {...listeners} aria-label={`${song.title} 순서 이동`} className="flex size-11 shrink-0 touch-none items-center justify-center rounded-xl text-stone-400 hover:bg-purple-50 hover:text-[#4a154b]">
+      <svg viewBox="0 0 24 24" fill="currentColor" className="size-5" aria-hidden="true"><circle cx="8" cy="7" r="1.5" /><circle cx="16" cy="7" r="1.5" /><circle cx="8" cy="12" r="1.5" /><circle cx="16" cy="12" r="1.5" /><circle cx="8" cy="17" r="1.5" /><circle cx="16" cy="17" r="1.5" /></svg>
+    </button>
+    <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="min-w-0 wrap-break-words font-bold">{song.title}</h3>
+        <span className="rounded-full bg-[#4a154b] px-2.5 py-1 text-xs font-bold tracking-wide text-white">TJ {song.tj_number}</span>
+      </div>
+      <p className="mt-1 truncate text-sm text-stone-500">{song.artist}</p>
+    </div>
+    <button type="button" onClick={() => onRemove(song.tj_number)} aria-label={`${song.title} 제거`} className="flex size-11 shrink-0 items-center justify-center rounded-full text-stone-400 hover:bg-red-50 hover:text-red-600">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden="true"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="m6 7 1 13h10l1-13" /><path d="M10 11v5M14 11v5" /></svg>
+    </button>
+  </li>;
+}
 
 /** 비로그인 로컬 저장과 로그인 계정 저장을 동일한 셋리스트 화면으로 보여준다. */
 export function MySetlist() {
   const { user } = useAuth();
-  const { songs, loading, removeSong, clearSongs } = useSetlist();
+  const { songs, loading, removeSong, moveSong, clearSongs } = useSetlist();
   const [clearConfirmationOpen, setClearConfirmationOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState<string | null>(null);
+  const [sortingError, setSortingError] = useState<string | null>(null);
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 350, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  /** 드래그 종료 위치가 달라졌을 때만 저장 순서를 갱신한다. */
+  function handleDragEnd(event: DragEndEvent) {
+    if (!event.over || event.active.id === event.over.id) return;
+    setSortingError(null);
+    void moveSong(String(event.active.id), String(event.over.id)).catch(() => setSortingError("순서를 저장하지 못했습니다. 다시 시도해 주세요."));
+  }
 
   /** 사용자가 한 번 더 확인한 경우에만 모든 셋리스트 곡을 삭제한다. */
   async function confirmClearSongs() {
@@ -34,13 +71,12 @@ export function MySetlist() {
       {songs.length > 0 && <button type="button" onClick={() => { setClearError(null); setClearConfirmationOpen(true); }} className="min-h-10 shrink-0 rounded-full px-3 text-sm font-semibold text-stone-500 hover:bg-white">전체 비우기</button>}
     </header>
     {!user && <p className="rounded-xl bg-purple-50 p-4 text-sm leading-relaxed text-[#4a154b]">현재 기기에만 보관 중이에요. 로그인하면 지금 담은 곡을 계정으로 옮겨 다른 기기에서도 볼 수 있어요.</p>}
-    {songs.length === 0 ? <div className="rounded-2xl bg-white p-8 text-center shadow-sm"><p className="font-bold text-stone-700">아직 담은 곡이 없어요.</p><p className="mt-2 text-sm text-stone-500">‘+’ 버튼으로 곡을 추가해보세요.</p></div> : <ol className="grid gap-3">
-      {songs.map((song, index) => <li key={song.tj_number} className="result-card flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-purple-50 text-sm font-bold text-[#4a154b]">{index + 1}</span>
-        <div className="min-w-0 flex-1"><h3 className="break-words font-bold">{song.title}</h3><p className="mt-0.5 truncate text-sm text-stone-500">{song.artist} · TJ {song.tj_number}</p></div>
-        <button type="button" onClick={() => void removeSong(song.tj_number)} aria-label={`${song.title} 제거`} className="min-h-10 shrink-0 rounded-full px-3 text-sm font-semibold text-stone-500 hover:bg-stone-100">제거</button>
-      </li>)}
-    </ol>}
+    {sortingError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{sortingError}</p>}
+    {songs.length === 0 ? <div className="rounded-2xl bg-white p-8 text-center shadow-sm"><p className="font-bold text-stone-700">아직 담은 곡이 없어요.</p><p className="mt-2 text-sm text-stone-500">‘+’ 버튼으로 곡을 추가해보세요.</p></div> : <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <SortableContext items={songs.map((song) => song.tj_number)} strategy={verticalListSortingStrategy}>
+        <ul className="grid gap-3">{songs.map((song) => <SortableSetlistItem key={song.tj_number} song={song} onRemove={(tjNumber) => void removeSong(tjNumber)} />)}</ul>
+      </SortableContext>
+    </DndContext>}
     {clearConfirmationOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !clearing) setClearConfirmationOpen(false); }} onKeyDown={(event) => { if (event.key === "Escape" && !clearing) setClearConfirmationOpen(false); }} className="fixed inset-0 z-60 flex items-center justify-center bg-stone-950/40 p-4 backdrop-blur-[2px]">
       <div role="alertdialog" aria-modal="true" aria-labelledby="clear-setlist-title" aria-describedby="clear-setlist-description" className="result-enter w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
         <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-red-50 text-xl text-red-600" aria-hidden="true">!</span>

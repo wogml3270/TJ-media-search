@@ -10,6 +10,7 @@ interface SetlistContextValue {
   loading: boolean;
   addSong: (song: SetlistSong) => Promise<void>;
   removeSong: (tjNumber: string) => Promise<void>;
+  moveSong: (activeTjNumber: string, overTjNumber: string) => Promise<void>;
   clearSongs: () => Promise<void>;
 }
 
@@ -82,9 +83,19 @@ export function SetlistProvider({ children }: { children: ReactNode }) {
     await persist([...songs, song]);
   }, [persist, songs]);
   const removeSong = useCallback(async (tjNumber: string) => persist(songs.filter((song) => song.tj_number !== tjNumber)), [persist, songs]);
+  /** 드래그한 곡을 대상 곡 위치로 옮기고 로컬 또는 DB position 순서를 저장한다. */
+  const moveSong = useCallback(async (activeTjNumber: string, overTjNumber: string) => {
+    const fromIndex = songs.findIndex((song) => song.tj_number === activeTjNumber);
+    const toIndex = songs.findIndex((song) => song.tj_number === overTjNumber);
+    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
+    const nextSongs = [...songs];
+    const [movedSong] = nextSongs.splice(fromIndex, 1);
+    nextSongs.splice(toIndex, 0, movedSong);
+    await persist(nextSongs);
+  }, [persist, songs]);
   const clearSongs = useCallback(async () => persist([]), [persist]);
 
-  return <SetlistContext.Provider value={{ songs, loading, addSong, removeSong, clearSongs }}>{children}</SetlistContext.Provider>;
+  return <SetlistContext.Provider value={{ songs, loading, addSong, removeSong, moveSong, clearSongs }}>{children}</SetlistContext.Provider>;
 }
 
 export function useSetlist(): SetlistContextValue {
