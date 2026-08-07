@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clearRecentSearches, readRecentSearches, recentSearchStorageKey, saveRecentSearch } from "../src/lib/recent-searches";
+import { clearRecentSearches, readRecentSearches, recentSearchStorageKey, removeRecentSearch, saveRecentSearch } from "../src/lib/recent-searches";
 
 function createMemoryStorage() {
   const values = new Map<string, string>();
@@ -37,4 +37,14 @@ test("최근 검색어 전체 삭제는 현재 사용자 범위만 제거한다"
   clearRecentSearches(storage, "user-1");
   assert.equal(readRecentSearches(storage, "user-1").length, 0);
   assert.equal(readRecentSearches(storage).length, 1);
+});
+
+test("최근 검색어 한 건만 선택해서 삭제한다", () => {
+  const storage = createMemoryStorage();
+  saveRecentSearch(storage, { keyword: "장범준", nationType: "KOR", searchType: "2" });
+  saveRecentSearch(storage, { keyword: "노래방", nationType: "ALL", searchType: "1" });
+  const target = readRecentSearches(storage).find((item) => item.keyword === "장범준")!;
+
+  const remaining = removeRecentSearch(storage, target);
+  assert.deepEqual(remaining.map((item) => item.keyword), ["노래방"]);
 });

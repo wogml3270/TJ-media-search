@@ -54,3 +54,20 @@ export function saveRecentSearch(
 export function clearRecentSearches(storage: Pick<Storage, "removeItem">, userId?: string | null): void {
   storage.removeItem(recentSearchStorageKey(userId));
 }
+
+/** 선택한 최근 검색 기록 한 건만 삭제하고 나머지 순서를 유지한다. */
+export function removeRecentSearch(
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem">,
+  target: RecentSearch,
+  userId?: string | null,
+): RecentSearch[] {
+  const next = readRecentSearches(storage, userId).filter((item) => !(
+    item.searchedAt === target.searchedAt
+    && item.keyword === target.keyword
+    && item.nationType === target.nationType
+    && item.searchType === target.searchType
+  ));
+  if (next.length === 0) storage.removeItem(recentSearchStorageKey(userId));
+  else storage.setItem(recentSearchStorageKey(userId), JSON.stringify(next));
+  return next;
+}

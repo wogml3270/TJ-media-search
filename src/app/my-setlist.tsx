@@ -4,6 +4,7 @@ import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, ty
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import type { SetlistSong } from "@/lib/setlist-storage";
 import { useAuth } from "./auth-provider";
 import { useSetlist } from "./setlist-provider";
@@ -77,7 +78,7 @@ export function MySetlist() {
         <ul className="grid gap-3">{songs.map((song) => <SortableSetlistItem key={song.tj_number} song={song} onRemove={(tjNumber) => void removeSong(tjNumber)} />)}</ul>
       </SortableContext>
     </DndContext>}
-    {clearConfirmationOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !clearing) setClearConfirmationOpen(false); }} onKeyDown={(event) => { if (event.key === "Escape" && !clearing) setClearConfirmationOpen(false); }} className="fixed inset-0 z-60 flex items-center justify-center bg-stone-950/40 p-4 backdrop-blur-[2px]">
+    {clearConfirmationOpen && createPortal(<div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !clearing) setClearConfirmationOpen(false); }} onKeyDown={(event) => { if (event.key === "Escape" && !clearing) setClearConfirmationOpen(false); }} className="fixed inset-0 z-100 flex items-center justify-center bg-stone-950/40 p-4 backdrop-blur-[2px]">
       <div role="alertdialog" aria-modal="true" aria-labelledby="clear-setlist-title" aria-describedby="clear-setlist-description" className="result-enter w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
         <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-red-50 text-xl text-red-600" aria-hidden="true">!</span>
         <h3 id="clear-setlist-title" className="mt-4 text-xl font-bold text-stone-900">셋리스트를 전부 비울까요?</h3>
@@ -88,6 +89,6 @@ export function MySetlist() {
           <button type="button" disabled={clearing} onClick={() => void confirmClearSongs()} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-red-600 font-bold text-white disabled:opacity-60">{clearing && <span className="loading-spinner on-dark" aria-hidden="true" />}{clearing ? "삭제 중…" : "전체 삭제"}</button>
         </div>
       </div>
-    </div>}
+    </div>, document.body)}
   </section>;
 }
