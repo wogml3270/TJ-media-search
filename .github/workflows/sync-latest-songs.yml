@@ -23,7 +23,8 @@ jobs:
       - run: npm ci
       - run: npm run scrape:latest
         env:
-          TJ_BASE_URL: ${{ secrets.TJ_BASE_URL }}
+          # 공개된 TJ 검색 주소는 Secret으로 관리하지 않아 누락으로 인한 정기 실행 실패를 막는다.
+          TJ_BASE_URL: https://www.tjmedia.com/song/accompaniment_search
           TJ_USER_AGENT: ${{ secrets.TJ_USER_AGENT }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
