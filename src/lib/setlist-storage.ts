@@ -7,6 +7,18 @@ export interface SetlistSong {
   badges: string[];
 }
 
+/** 셋리스트 저장·동기화에 필요한 6개 필드만 남겨 DB 스키마와 어긋나는 여분 필드를 제거한다. */
+export function toSetlistSong(song: SetlistSong): SetlistSong {
+  return {
+    tj_number: song.tj_number,
+    title: song.title,
+    artist: song.artist,
+    lyricist: song.lyricist ?? null,
+    composer: song.composer ?? null,
+    badges: Array.isArray(song.badges) ? [...song.badges] : [],
+  };
+}
+
 export const SETLIST_STORAGE_KEY = "sing-search:setlist:anonymous";
 export const MAX_SETLIST_ITEMS = 50;
 

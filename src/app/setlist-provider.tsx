@@ -2,7 +2,7 @@
 
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { clearLocalSetlist, readLocalSetlist, type SetlistSong, writeLocalSetlist } from "@/lib/setlist-storage";
+import { clearLocalSetlist, readLocalSetlist, type SetlistSong, toSetlistSong, writeLocalSetlist } from "@/lib/setlist-storage";
 import { useAuth } from "./auth-provider";
 
 interface SetlistContextValue {
@@ -25,7 +25,7 @@ export function SetlistProvider({ children }: { children: ReactNode }) {
 
   const loadAccountSongs = useCallback(async (userId: string, localSongs: SetlistSong[]) => {
     if (localSongs.length > 0) {
-      const rows = localSongs.map((song, position) => ({ user_id: userId, ...song, position }));
+      const rows = localSongs.map((song, position) => ({ user_id: userId, ...toSetlistSong(song), position }));
       const { error } = await supabase.from("user_setlist_items").upsert(rows, { onConflict: "user_id,tj_number" });
       if (error) throw error;
       clearLocalSetlist(window.localStorage);
@@ -55,10 +55,11 @@ export function SetlistProvider({ children }: { children: ReactNode }) {
 
   const persist = useCallback(async (nextSongs: SetlistSong[]) => {
     const previousSongs = songs;
-    setSongs(nextSongs);
+    const normalizedSongs = nextSongs.map(toSetlistSong);
+    setSongs(normalizedSongs);
     try {
-      if (!user) { writeLocalSetlist(window.localStorage, nextSongs); return; }
-      const rows = nextSongs.map((song, position) => ({ user_id: user.id, ...song, position }));
+      if (!user) { writeLocalSetlist(window.localStorage, normalizedSongs); return; }
+      const rows = normalizedSongs.map((song, position) => ({ user_id: user.id, ...song, position }));
       if (rows.length > 0) {
         const { error: upsertError } = await supabase.from("user_setlist_items").upsert(rows, { onConflict: "user_id,tj_number" });
         if (upsertError) throw upsertError;
@@ -80,7 +81,7 @@ export function SetlistProvider({ children }: { children: ReactNode }) {
 
   const addSong = useCallback(async (song: SetlistSong) => {
     if (songs.some((item) => item.tj_number === song.tj_number)) return;
-    await persist([...songs, song]);
+    await persist([...songs, toSetlistSong(song)]);
   }, [persist, songs]);
   const removeSong = useCallback(async (tjNumber: string) => persist(songs.filter((song) => song.tj_number !== tjNumber)), [persist, songs]);
   /** 드래그한 곡을 대상 곡 위치로 옮기고 로컬 또는 DB position 순서를 저장한다. */
