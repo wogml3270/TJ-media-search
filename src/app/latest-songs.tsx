@@ -202,7 +202,7 @@ function EmptyState({ monthLabel, nationLabel }: { monthLabel: string; nationLab
     <span className="flex size-12 items-center justify-center rounded-full bg-[#f9f0ff] text-xl text-[#4a154b]" aria-hidden="true">♪</span>
     <p className="break-words font-bold text-stone-700">{monthLabel}에는 아직 등록된 신곡이 없어요.</p>
     <p className="break-words text-sm text-stone-500">
-      {nationLabel === "전체" ? "다른 달을 선택하거나, 최신곡 동기화가 실행되면 이곳에 자동으로 표시됩니다." : `${nationLabel} 곡이 없어요. 국가 필터를 전체로 바꾸거나 다른 달을 선택해 보세요.`}
+      {nationLabel === "전체" ? "다른 달을 선택하거나, 최신곡 동기화가 실행되면 이곳에 자동으로 표시됩니다." : `‘전체’로 바꾸면 이 달의 신곡을 모두 볼 수 있어요. 신곡 국가 정보가 입력되지 않은 곡은 국내곡으로 분류될 수 있습니다.`}
     </p>
   </div>;
 }
