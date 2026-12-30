@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { formatSetlistCopyText, youtubeSearchUrl } from "../src/lib/setlist-copy";
+import { clearSungToday, currentKoreaDate, readSungToday, SUNG_TODAY_STORAGE_KEY, toggleSungToday } from "../src/lib/sung-today";
+
+/** 테스트용 메모리 Storage 구현이다. */
+function createMemoryStorage() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+    removeItem: (key: string) => { values.delete(key); },
+  };
+}
+
+test("셋리스트를 카톡용 번호 목록 문자열로 만든다", () => {
+  const text = formatSetlistCopyText([
+    { tj_number: "90249", title: "怪盗", artist: "back number" },
+    { tj_number: "90244", title: "첫 눈", artist: "성시경" },
+  ]);
+  assert.equal(text, "1. 怪盗 - back number (TJ 90249)\n2. 첫 눈 - 성시경 (TJ 90244)");
+});
+
+test("부른 곡 체크가 있는 곡은 목록 끝에 ✓를 붙인다", () => {
+  const text = formatSetlistCopyText([
+    { tj_number: "90249", title: "怪盗", artist: "back number" },
+    { tj_number: "90244", title: "첫 눈", artist: "성시경" },
+  ], new Set(["90244"]));
+  assert.equal(text, "1. 怪盗 - back number (TJ 90249)\n2. 첫 눈 - 성시경 (TJ 90244) ✓");
+});
+
+test("유튜브 검색 링크를 제목과 가수로 인코딩해 만든다", () => {
+  assert.equal(
+    youtubeSearchUrl("怪盗", "back number"),
+    `https://www.youtube.com/results?search_query=${encodeURIComponent("怪盗 back number")}`,
+  );
+});
+
+test("한국 시간 기준 오늘 날짜를 계산한다", () => {
+  assert.equal(currentKoreaDate(new Date("2026-12-30T14:59:00.000Z")), "2026-12-30");
+  assert.equal(currentKoreaDate(new Date("2026-12-30T15:00:00.000Z")), "2026-12-31");
+});
+
+test("오늘 부른 곡 체크를 토글하고 같은 날 복원한다", () => {
+  const storage = createMemoryStorage();
+  assert.deepEqual([...readSungToday(storage, "2026-12-30")], []);
+
+  const added = toggleSungToday(storage, "90249", "2026-12-30");
+  assert.deepEqual([...added], ["90249"]);
+  assert.deepEqual([...readSungToday(storage, "2026-12-30")], ["90249"]);
+
+  const both = toggleSungToday(storage, "90244", "2026-12-30");
+  assert.deepEqual([...both].sort(), ["90244", "90249"]);
+
+  const removed = toggleSungToday(storage, "90249", "2026-12-30");
+  assert.deepEqual([...removed], ["90244"]);
+  assert.equal(JSON.parse(storage.getItem(SUNG_TODAY_STORAGE_KEY) ?? "{}").date, "2026-12-30");
+});
+
+test("날짜가 바뀌면 어제 체크는 빈 세트로 복원된다", () => {
+  const storage = createMemoryStorage();
+  toggleSungToday(storage, "90249", "2026-12-30");
+  assert.deepEqual([...readSungToday(storage, "2026-12-31")], []);
+});
+
+test("마지막 곡 체크를 해제하면 저장소 항목을 지우고, 초기화도 비운다", () => {
+  const storage = createMemoryStorage();
+  toggleSungToday(storage, "90249", "2026-12-30");
+  toggleSungToday(storage, "90249", "2026-12-30");
+  assert.equal(storage.getItem(SUNG_TODAY_STORAGE_KEY), null);
+
+  toggleSungToday(storage, "90249", "2026-12-30");
+  assert.deepEqual([...clearSungToday(storage)], []);
+  assert.equal(storage.getItem(SUNG_TODAY_STORAGE_KEY), null);
+});
+
+test("손상된 부른 곡 저장 값은 빈 세트로 복구한다", () => {
+  const storage = createMemoryStorage();
+  storage.setItem(SUNG_TODAY_STORAGE_KEY, "{broken json");
+  assert.deepEqual([...readSungToday(storage, "2026-12-30")], []);
+  storage.setItem(SUNG_TODAY_STORAGE_KEY, JSON.stringify({ date: "2026-12-30", tjNumbers: [1, "90249", null] }));
+  assert.deepEqual([...readSungToday(storage, "2026-12-30")], ["90249"]);
+});

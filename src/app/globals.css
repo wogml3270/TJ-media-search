@@ -30,14 +30,21 @@
   font-family: "YuhanKimberly", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
 }
 
 button,
 input,
-select {
-  font: inherit;
+select,
+textarea {
+  /* font: inherit 단축 속성은 Tailwind의 text-sm·text-xs 같은 font-size 유틸리티까지 덮어쓰므로 글꼴만 상속한다. */
+  font-family: inherit;
 }
 
 button:hover:not(:disabled) {
@@ -76,6 +83,25 @@ button,
   animation: result-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.card-enter {
+  animation: card-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgb(230 230 230 / 70%) 25%,
+    rgb(255 255 255 / 95%) 37%,
+    rgb(230 230 230 / 70%) 63%
+  );
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+}
+
+.progress-indeterminate {
+  animation: progress-indeterminate 1.3s ease-in-out infinite;
+}
+
 .loading-panel {
   animation: loading-pulse 1.4s ease-in-out infinite;
 }
@@ -97,6 +123,21 @@ button,
 @keyframes result-enter {
   from { opacity: 0; transform: translateY(14px) scale(0.992); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes card-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+@keyframes progress-indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
 }
 
 @keyframes spinner {
@@ -131,5 +172,15 @@ button,
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .skeleton-shimmer {
+    animation: none;
+    background: #ece5dc;
+  }
+
+  .progress-indeterminate {
+    animation: none;
+    transform: none;
   }
 }

@@ -9,11 +9,14 @@ export function SetlistButton({ song, compact = false }: { song: SetlistSong; co
   const saved = songs.some((item) => item.tj_number === song.tj_number);
 
   const tooltip = saved ? "내 셋리스트에서 제거" : "내 셋리스트에 추가";
-  return <span className="group/setlist relative inline-flex shrink-0"><button
-    type="button"
-    aria-pressed={saved}
-    aria-label={`${song.title} 셋리스트 ${saved ? "제거" : "추가"}`}
-    onClick={() => void (saved ? removeSong(song.tj_number) : addSong(song))}
-    className={`shrink-0 rounded-full border font-bold transition active:scale-95 ${compact ? "min-h-8 px-2.5 text-xs" : "min-h-10 px-3 text-sm"} ${saved ? "border-[#4a154b] bg-[#4a154b] text-white" : "border-purple-200 bg-purple-50 text-[#4a154b] hover:bg-purple-100"}`}
-  >{saved ? "✓" : "+"}</button><span role="tooltip" className="pointer-events-none absolute bottom-[calc(100%+0.55rem)] right-0 z-50 w-max max-w-44 rounded-lg bg-stone-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity after:absolute after:right-3 after:top-full after:border-4 after:border-transparent after:border-t-stone-900 group-hover/setlist:opacity-100 group-focus-within/setlist:opacity-100">{tooltip}</span></span>;
+  return <span className="group/setlist relative inline-flex shrink-0">
+    <button
+      type="button"
+      aria-pressed={saved}
+      aria-label={`${song.title} 셋리스트 ${saved ? "제거" : "추가"}`}
+      onClick={() => void (saved ? removeSong(song.tj_number) : addSong(song))}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border font-bold leading-none transition active:scale-95 ${compact ? "min-h-9 min-w-9 px-3 text-sm" : "min-h-11 min-w-11 px-4 text-base"} ${saved ? "border-[#4a154b] bg-[#4a154b] text-white shadow-sm" : "border-purple-200 bg-[#f9f0ff] text-[#4a154b] hover:bg-purple-100"}`}
+    >{saved ? "✓" : "+"}</button>
+    <span role="tooltip" className="pointer-events-none absolute bottom-[calc(100%+0.55rem)] right-0 z-50 hidden w-max max-w-44 rounded-lg bg-stone-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity after:absolute after:right-3 after:top-full after:border-4 after:border-transparent after:border-t-stone-900 group-hover/setlist:opacity-100 group-focus-visible/setlist:opacity-100 md:block">{tooltip}</span>
+  </span>;
 }

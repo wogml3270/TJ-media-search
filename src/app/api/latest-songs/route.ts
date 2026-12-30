@@ -32,14 +32,19 @@ export async function GET(request: Request) {
     const selectedMonth = searchParams.get("month") || getKoreaMonth();
     const requestedPage = Number(searchParams.get("page") || "1");
     if (!Number.isInteger(requestedPage) || requestedPage < 1) throw new Error("페이지 번호가 올바르지 않습니다.");
+    // nation은 선택 파라미터다. 없거나 잘못된 값이면 기존 호출과 동일하게 전체 국가를 조회한다.
+    const requestedNation = searchParams.get("nation");
+    const nation = requestedNation === "KOR" || requestedNation === "ENG" || requestedNation === "JPN" ? requestedNation : "ALL";
 
     const range = getMonthRange(selectedMonth);
     const from = (requestedPage - 1) * PAGE_SIZE;
-    const { data, error, count } = await createSupabaseServerClient()
+    const monthQuery = createSupabaseServerClient()
       .from("songs")
       .select("tj_number,title,artist,lyricist,composer,badges,published_at", { count: "exact" })
       .gte("published_at", range.start)
-      .lt("published_at", range.end)
+      .lt("published_at", range.end);
+    const nationQuery = nation === "ALL" ? monthQuery : monthQuery.eq("nation_type", nation);
+    const { data, error, count } = await nationQuery
       .order("published_at", { ascending: false })
       .order("tj_number", { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
