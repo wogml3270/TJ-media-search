@@ -35,3 +35,24 @@ test("tj_number 충돌 기준으로 batch upsert를 요청한다", async () => {
   assert.equal(saved, 2);
   assert.deepEqual(calls, [{ table: "songs", count: 2, onConflict: "tj_number" }]);
 });
+
+test("nation_type이 있는 곡은 그대로 보내고 없는 곡은 nation_type 키를 빼서 보낸다", async () => {
+  const payloads: SongRecord[][] = [];
+  const client = {
+    from() {
+      return {
+        async upsert(payload: SongRecord[]) {
+          payloads.push(payload);
+          return { error: null };
+        },
+      };
+    },
+  } as unknown as SupabaseClient;
+
+  await saveSongs([{ ...song, tj_number: "90293", nation_type: "JPN" }], client);
+  await saveSongs([{ ...song, tj_number: "90088" }], client);
+
+  assert.equal(payloads[0][0].nation_type, "JPN");
+  // 확인하지 못한 곡은 nation_type을 보내지 않아 upsert 시 기존 DB 값을 유지한다.
+  assert.equal("nation_type" in payloads[1][0], false);
+});
