@@ -55,7 +55,7 @@ button:hover:not(:disabled) {
   position: fixed;
   inset: 0 0 auto;
   z-index: 50;
-  transform: translateY(calc(-100% + 3.25rem));
+  transform: translateY(calc(-100% + 1.75rem));
   transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }

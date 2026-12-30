@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { copyToClipboard } from "@/lib/clipboard";
-import { youtubeSearchUrl } from "@/lib/setlist-copy";
+import { tjYoutubeUrl } from "@/lib/setlist-copy";
 
 interface TjNumberSong {
   tj_number: string;
@@ -12,8 +12,8 @@ interface TjNumberSong {
 }
 
 /**
- * TJ 번호 pill. 탭하면 번호를 클립보드에 복사하면서
- * 어두운 노래방에서도 멀리서 보이는 큰 번호(리모컨 모드) 모달을 함께 연다.
+ * TJ 번호 pill. 탭하면 번호를 자동으로 복사하지 않고
+ * 어두운 노래방에서도 멀리서 보이는 큰 번호(리모컨 모드) 모달만 연다.
  */
 export function TjNumberBadge({ song }: { song: TjNumberSong }) {
   const [open, setOpen] = useState(false);
@@ -44,14 +44,13 @@ export function TjNumberBadge({ song }: { song: TjNumberSong }) {
 
   function handlePillClick() {
     setOpen(true);
-    void copyNumber();
   }
 
   return <>
     <button
       type="button"
       onClick={handlePillClick}
-      aria-label={`TJ 번호 ${song.tj_number} 복사하고 크게 보기`}
+      aria-label={`TJ 번호 ${song.tj_number} 크게 보기`}
       aria-haspopup="dialog"
       className="inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#4a154b] px-3 text-xs font-bold leading-none tracking-wide text-white tabular-nums shadow-sm transition active:scale-95"
     >TJ {song.tj_number}</button>
@@ -72,8 +71,8 @@ export function TjNumberBadge({ song }: { song: TjNumberSong }) {
           <button type="button" onClick={() => void copyNumber()} className="flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-white px-4 font-bold text-[#4a154b] shadow-sm transition active:scale-95">
             {copied ? "복사됨!" : "번호 복사"}
           </button>
-          <a href={youtubeSearchUrl(song.title, song.artist)} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-white/40 bg-white/5 px-4 font-bold text-white transition hover:bg-white/10 active:scale-95">
-            YouTube 듣기
+          <a href={tjYoutubeUrl(song.tj_number)} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-white/40 bg-white/5 px-4 font-bold text-white transition hover:bg-white/10 active:scale-95">
+            TJ 유튜브
           </a>
         </div>
         <p role="status" aria-live="polite" className={`mt-3 text-xs font-semibold text-[#d9bdde] transition-opacity ${copied ? "opacity-100" : "opacity-0"}`}>{copied ? "번호가 복사됐어요. 리모컨에 입력하세요!" : "\u00a0"}</p>

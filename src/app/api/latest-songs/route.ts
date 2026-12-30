@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isValidDate } from "@/lib/format-song";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -35,16 +36,21 @@ export async function GET(request: Request) {
     // nation은 선택 파라미터다. 없거나 잘못된 값이면 기존 호출과 동일하게 전체 국가를 조회한다.
     const requestedNation = searchParams.get("nation");
     const nation = requestedNation === "KOR" || requestedNation === "ENG" || requestedNation === "JPN" ? requestedNation : "ALL";
+    // date(YYYY-MM-DD)는 선택 파라미터다. 주어지면 해당 등록일의 곡만 정확히 조회한다.
+    const requestedDate = searchParams.get("date")?.trim() ?? "";
+    if (requestedDate && !isValidDate(requestedDate)) throw new Error("조회할 날짜 형식이 올바르지 않습니다.");
+    const date = requestedDate || null;
 
     const range = getMonthRange(selectedMonth);
     const from = (requestedPage - 1) * PAGE_SIZE;
-    const monthQuery = createSupabaseServerClient()
+    let query = createSupabaseServerClient()
       .from("songs")
       .select("tj_number,title,artist,lyricist,composer,badges,published_at", { count: "exact" })
       .gte("published_at", range.start)
       .lt("published_at", range.end);
-    const nationQuery = nation === "ALL" ? monthQuery : monthQuery.eq("nation_type", nation);
-    const { data, error, count } = await nationQuery
+    if (nation !== "ALL") query = query.eq("nation_type", nation);
+    if (date) query = query.eq("published_at", date);
+    const { data, error, count } = await query
       .order("published_at", { ascending: false })
       .order("tj_number", { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
@@ -54,6 +60,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       month: selectedMonth,
       monthLabel: range.label,
+      date,
       page: requestedPage,
       pageSize: PAGE_SIZE,
       total,

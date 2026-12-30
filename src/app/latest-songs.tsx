@@ -5,11 +5,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   badgeLabel,
   currentKoreaMonth,
+  dateFromUrlSearch,
   dedupeByTjNumber,
   formatCredit,
   formatMonthLabel,
   groupSongsByPublishedAt,
   isFutureMonth,
+  isValidDate,
   latestSongsEndpoint,
   monthFromUrlSearch,
   NATION_FILTERS,
@@ -22,6 +24,8 @@ import {
 import { SetlistButton } from "./setlist-button";
 import { SongCreditDetails } from "./song-credit-details";
 import { TjNumberBadge } from "./tj-number-badge";
+import { ViewModeToggle } from "./view-mode-toggle";
+import { useViewMode } from "./view-mode-provider";
 
 interface LatestSong {
   tj_number: string;
@@ -43,9 +47,9 @@ interface LatestSongsResponse {
   songs: LatestSong[];
 }
 
-/** API에서 선택된 월·국가의 신곡 한 페이지를 조회한다. */
-async function fetchLatestSongs(month: string, page: number, nation: NationFilter, signal: AbortSignal): Promise<LatestSongsResponse> {
-  const response = await fetch(latestSongsEndpoint(month, page, nation), { signal });
+/** API에서 선택된 월·국가·등록일의 신곡 한 페이지를 조회한다. */
+async function fetchLatestSongs(month: string, page: number, nation: NationFilter, date: string | null, signal: AbortSignal): Promise<LatestSongsResponse> {
+  const response = await fetch(latestSongsEndpoint(month, page, nation, date), { signal });
   const body = await response.json() as LatestSongsResponse & { message?: string };
   if (!response.ok) throw new Error(body.message ?? "최신곡을 불러오지 못했습니다.");
   return body as LatestSongsResponse;
@@ -185,12 +189,40 @@ function LatestSongCard({ song }: { song: LatestSong }) {
   </li>;
 }
 
+/** 그리드 보기에서 쓰는 2열 컴팩트 신곡 카드다. */
+function LatestSongGridCard({ song }: { song: LatestSong }) {
+  return <li className="result-card card-enter flex min-w-0 flex-col gap-2 rounded-2xl bg-white p-3 shadow-sm">
+    <h4 className="min-w-0 break-words text-[0.95rem] font-bold leading-snug [overflow-wrap:anywhere]">{song.title}</h4>
+    <p className="min-w-0 break-words text-xs text-stone-600 [overflow-wrap:anywhere]">{song.artist}</p>
+    {song.badges.length > 0 && <div className="flex min-w-0 flex-wrap gap-1">{song.badges.map((badge) => <span key={badge} className="max-w-full rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold leading-tight text-[#4a154b] [overflow-wrap:anywhere]">{badgeLabel(badge)}</span>)}</div>}
+    <div className="mt-auto flex min-w-0 items-center justify-between gap-1.5 pt-0.5">
+      <TjNumberBadge song={song} />
+      <SetlistButton song={song} compact />
+    </div>
+    <SongCreditDetails lyricist={song.lyricist} composer={song.composer} />
+  </li>;
+}
+
+/** 날짜 헤더를 탭하면 그날 등록된 곡만 남기고, 다시 탭하면 전체 월로 되돌린다. */
+function DateFilterButton({ date, active, onSelect }: { date: string; active: boolean; onSelect: () => void }) {
+  return <button
+    type="button"
+    onClick={onSelect}
+    aria-pressed={active}
+    aria-label={active ? `${date} 날짜 필터 해제` : `${date} 등록 곡만 보기`}
+    className={`inline-flex min-h-8 max-w-full shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums shadow-sm transition-colors ${active ? "bg-[#4a154b] text-white" : "bg-white text-[#4a154b] hover:bg-[#f9f0ff]"}`}
+  >
+    <CalendarIcon />{date}
+  </button>;
+}
+
 /** 같은 등록일의 곡 묶음 위에 붙는 날짜 구분 헤더다. */
-function DateGroupHeader({ date, count }: { date: string; count: number }) {
+function DateGroupHeader({ date, count, dateActive, onSelectDate }: { date: string; count: number; dateActive: boolean; onSelectDate: (date: string) => void }) {
+  const selectable = isValidDate(date);
   return <div className="flex min-w-0 items-center gap-2">
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[#4a154b] shadow-sm tabular-nums">
-      <CalendarIcon />{date || "등록일 미상"}
-    </span>
+    {selectable
+      ? <DateFilterButton date={date} active={dateActive} onSelect={() => onSelectDate(date)} />
+      : <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[#4a154b] shadow-sm tabular-nums"><CalendarIcon />{date || "등록일 미상"}</span>}
     <span className="shrink-0 text-xs font-semibold text-stone-500 tabular-nums">{count}곡</span>
     <span aria-hidden="true" className="h-px min-w-0 flex-1 bg-stone-200" />
   </div>;
@@ -219,10 +251,12 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
   </div>;
 }
 
-/** 모바일 카드와 데스크톱 표로 이달의 TJ 신곡을 무한 스크롤로 보여준다. */
+/** 모바일 카드와 데스크톱 표(또는 그리드)로 이달의 TJ 신곡을 무한 스크롤로 보여준다. */
 export function LatestSongs() {
+  const { viewMode } = useViewMode();
   const [month, setMonth] = useState(() => currentKoreaMonth());
   const [nation, setNation] = useState<NationFilter>("ALL");
+  const [date, setDate] = useState<string | null>(null);
   const [currentMonth, setCurrentMonth] = useState(() => currentKoreaMonth());
   const [showScrollTop, setShowScrollTop] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -233,6 +267,7 @@ export function LatestSongs() {
       setCurrentMonth(now);
       setMonth(monthFromUrlSearch(window.location.search, now));
       setNation(nationFromUrlSearch(window.location.search));
+      setDate(dateFromUrlSearch(window.location.search));
     };
     restore();
     window.addEventListener("popstate", restore);
@@ -247,8 +282,8 @@ export function LatestSongs() {
   }, []);
 
   const latest = useInfiniteQuery({
-    queryKey: ["latest-tj-songs", month, nation],
-    queryFn: ({ pageParam, signal }) => fetchLatestSongs(month, pageParam, nation, signal),
+    queryKey: ["latest-tj-songs", month, nation, date],
+    queryFn: ({ pageParam, signal }) => fetchLatestSongs(month, pageParam, nation, date, signal),
     initialPageParam: 1,
     getNextPageParam: nextLatestPageParam,
   });
@@ -272,30 +307,41 @@ export function LatestSongs() {
     }, { rootMargin: "300px" });
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, month, nation]);
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, month, nation, date]);
 
-  /** view·month·nation을 URL에 기록해 뒤로가기와 공유를 가능하게 한다. */
-  function writeUrl(nextMonth: string, nextNation: NationFilter) {
+  /** view·month·nation·date를 URL에 기록해 뒤로가기와 공유를 가능하게 한다. */
+  function writeUrl(nextMonth: string, nextNation: NationFilter, nextDate: string | null) {
     const params = new URLSearchParams(window.location.search);
     params.set("view", "latest");
     params.set("month", nextMonth);
     if (nextNation === "ALL") params.delete("nation");
     else params.set("nation", nextNation);
+    if (nextDate) params.set("date", nextDate);
+    else params.delete("date");
     params.delete("page");
     window.history.pushState({}, "", `${window.location.pathname}?${params}`);
   }
 
-  /** 선택한 월로 이동하고 새 데이터를 조회한다. */
+  /** 선택한 월로 이동하고 날짜 필터를 초기화한 뒤 새 데이터를 조회한다. */
   function navigate(nextMonth: string) {
-    writeUrl(nextMonth, nation);
+    writeUrl(nextMonth, nation, null);
     setMonth(nextMonth);
+    setDate(null);
   }
 
   /** 국가 필터를 바꾸고 첫 페이지부터 다시 조회한다. */
   function changeNation(nextNation: NationFilter) {
     if (nextNation === nation) return;
-    writeUrl(month, nextNation);
+    writeUrl(month, nextNation, null);
     setNation(nextNation);
+    setDate(null);
+  }
+
+  /** 날짜 헤더를 탭하면 해당 날짜만, 다시 탭하면 전체 월로 되돌린다. */
+  function changeDate(nextDate: string | null) {
+    if (nextDate === date) return;
+    writeUrl(month, nation, nextDate);
+    setDate(nextDate);
   }
 
   const monthLabel = formatMonthLabel(month);
@@ -309,7 +355,10 @@ export function LatestSongs() {
           <p className="text-sm font-semibold text-[#4a154b] tabular-nums">{monthLabel}</p>
           <h2 className="mt-1 text-[clamp(1.5rem,7vw,2.25rem)] font-bold leading-tight">월별 최신곡</h2>
         </div>
-        {firstPage && <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-purple-100 bg-[#f9f0ff] px-3 py-1.5 text-sm font-bold text-[#4a154b] tabular-nums">총 {total}곡</span>}
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {firstPage && <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-purple-100 bg-[#f9f0ff] px-3 py-1.5 text-sm font-bold text-[#4a154b] tabular-nums">총 {total}곡</span>}
+          <ViewModeToggle />
+        </div>
       </div>
       <MonthNavigator month={month} currentMonth={currentMonth} onChange={navigate} />
       <div role="radiogroup" aria-label="국가 필터" className="flex min-w-0 flex-wrap gap-1.5">
@@ -322,56 +371,78 @@ export function LatestSongs() {
           className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-bold transition-colors ${nation === filter.value ? "bg-[#4a154b] text-white shadow-sm" : "border border-white/70 bg-white/80 text-stone-600 hover:bg-white hover:text-[#4a154b]"}`}
         >{filter.label}</button>)}
       </div>
+      {date && <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <button type="button" onClick={() => changeDate(null)} aria-label={`${date} 날짜 필터 해제`} className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-[#4a154b] px-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#611f69] active:scale-95">
+          <CalendarIcon />
+          <span className="truncate tabular-nums">{date}</span>
+          <span className="shrink-0 font-semibold text-white/80">· 필터 해제</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="size-3.5 shrink-0" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
+        </button>
+      </div>}
     </header>
 
     {latest.isPending ? <>
       <LatestProgress loaded={0} total={0} />
       <LatestSkeleton />
     </> : latest.isError && !latest.data ? <ErrorState message={errorMessage} onRetry={() => void latest.refetch()} /> : firstPage && total === 0 ? <EmptyState monthLabel={monthLabel} nationLabel={nationLabel} /> : latest.data ? <>
-      <div className="grid min-w-0 gap-5 md:hidden">
+      {viewMode === "grid" ? <div className="grid min-w-0 gap-5">
         {groups.map((group) => <section key={group.date || "unknown"} className="grid min-w-0 gap-2.5">
-          <DateGroupHeader date={group.date} count={group.songs.length} />
-          <ul className="grid min-w-0 gap-2.5">
-            {group.songs.map((song) => <LatestSongCard key={song.tj_number} song={song} />)}
+          <DateGroupHeader date={group.date} count={group.songs.length} dateActive={date === group.date} onSelectDate={(nextDate) => changeDate(date === nextDate ? null : nextDate)} />
+          <ul className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+            {group.songs.map((song) => <LatestSongGridCard key={song.tj_number} song={song} />)}
           </ul>
         </section>)}
-      </div>
+      </div> : <>
+        <div className="grid min-w-0 gap-5 md:hidden">
+          {groups.map((group) => <section key={group.date || "unknown"} className="grid min-w-0 gap-2.5">
+            <DateGroupHeader date={group.date} count={group.songs.length} dateActive={date === group.date} onSelectDate={(nextDate) => changeDate(date === nextDate ? null : nextDate)} />
+            <ul className="grid min-w-0 gap-2.5">
+              {group.songs.map((song) => <LatestSongCard key={song.tj_number} song={song} />)}
+            </ul>
+          </section>)}
+        </div>
 
-      <div className="hidden min-w-0 overflow-clip rounded-2xl bg-white shadow-sm md:block">
-        <table className="w-full table-auto text-left text-sm">
-          <thead className="sticky top-0 z-10 bg-[#4a154b] text-white">
-            <tr>
-              <th scope="col" className="px-3 py-3 font-semibold">TJ 번호</th>
-              <th scope="col" className="px-3 py-3 font-semibold">곡 제목</th>
-              <th scope="col" className="px-3 py-3 font-semibold">가수</th>
-              <th scope="col" className="px-3 py-3 font-semibold">작사가</th>
-              <th scope="col" className="px-3 py-3 font-semibold">작곡가</th>
-              <th scope="col" className="px-3 py-3"><span className="sr-only">셋리스트</span></th>
-            </tr>
-          </thead>
-          {groups.map((group) => <tbody key={group.date || "unknown"}>
-            <tr>
-              <th scope="colgroup" colSpan={6} className="border-b border-purple-100 bg-[#f9f0ff] px-3 py-2 text-left text-xs font-bold tracking-wide text-[#4a154b]">
-                <span className="inline-flex items-center gap-1.5 tabular-nums">
-                  <CalendarIcon />{group.date || "등록일 미상"}
-                  <span className="font-semibold text-[#4a154b]/70">· {group.songs.length}곡</span>
-                </span>
-              </th>
-            </tr>
-            {group.songs.map((song) => <tr key={song.tj_number} className="result-row border-b border-stone-200 last:border-0">
-              <td className="whitespace-nowrap px-3 py-3"><TjNumberBadge song={song} /></td>
-              <td className="px-3 py-3 [overflow-wrap:anywhere]">
-                <span className="font-semibold">{song.title}</span>
-                {song.badges.map((badge) => <span key={badge} className="ml-1.5 inline-block rounded-full bg-purple-100 px-2 py-0.5 text-xs font-bold text-[#4a154b]">{badgeLabel(badge)}</span>)}
-              </td>
-              <td className="px-3 py-3 [overflow-wrap:anywhere]">{song.artist}</td>
-              <td className="px-3 py-3 text-stone-600 [overflow-wrap:anywhere]">{formatCredit(song.lyricist)}</td>
-              <td className="px-3 py-3 text-stone-600 [overflow-wrap:anywhere]">{formatCredit(song.composer)}</td>
-              <td className="px-3 py-3"><SetlistButton song={song} compact /></td>
-            </tr>)}
-          </tbody>)}
-        </table>
-      </div>
+        <div className="hidden min-w-0 overflow-clip rounded-2xl bg-white shadow-sm md:block">
+          <table className="w-full table-auto text-left text-sm">
+            <thead className="sticky top-0 z-10 bg-[#4a154b] text-white">
+              <tr>
+                <th scope="col" className="px-3 py-3 font-semibold">TJ 번호</th>
+                <th scope="col" className="px-3 py-3 font-semibold">곡 제목</th>
+                <th scope="col" className="px-3 py-3 font-semibold">가수</th>
+                <th scope="col" className="px-3 py-3 font-semibold">작사가</th>
+                <th scope="col" className="px-3 py-3 font-semibold">작곡가</th>
+                <th scope="col" className="px-3 py-3"><span className="sr-only">셋리스트</span></th>
+              </tr>
+            </thead>
+            {groups.map((group) => <tbody key={group.date || "unknown"}>
+              <tr>
+                <th scope="colgroup" colSpan={6} className="border-b border-purple-100 bg-[#f9f0ff] px-3 py-2 text-left text-xs font-bold tracking-wide text-[#4a154b]">
+                  {isValidDate(group.date)
+                    ? <span className="inline-flex items-center gap-1.5">
+                      <DateFilterButton date={group.date} active={date === group.date} onSelect={() => changeDate(date === group.date ? null : group.date)} />
+                      <span className="font-semibold text-[#4a154b]/70">· {group.songs.length}곡</span>
+                    </span>
+                    : <span className="inline-flex items-center gap-1.5 tabular-nums">
+                      <CalendarIcon />{group.date || "등록일 미상"}
+                      <span className="font-semibold text-[#4a154b]/70">· {group.songs.length}곡</span>
+                    </span>}
+                </th>
+              </tr>
+              {group.songs.map((song) => <tr key={song.tj_number} className="result-row border-b border-stone-200 last:border-0">
+                <td className="whitespace-nowrap px-3 py-3"><TjNumberBadge song={song} /></td>
+                <td className="px-3 py-3 [overflow-wrap:anywhere]">
+                  <span className="font-semibold">{song.title}</span>
+                  {song.badges.map((badge) => <span key={badge} className="ml-1.5 inline-block rounded-full bg-purple-100 px-2 py-0.5 text-xs font-bold text-[#4a154b]">{badgeLabel(badge)}</span>)}
+                </td>
+                <td className="px-3 py-3 [overflow-wrap:anywhere]">{song.artist}</td>
+                <td className="px-3 py-3 text-stone-600 [overflow-wrap:anywhere]">{formatCredit(song.lyricist)}</td>
+                <td className="px-3 py-3 text-stone-600 [overflow-wrap:anywhere]">{formatCredit(song.composer)}</td>
+                <td className="px-3 py-3"><SetlistButton song={song} compact /></td>
+              </tr>)}
+            </tbody>)}
+          </table>
+        </div>
+      </>}
 
       {isFetchingNextPage && <LatestProgress loaded={songs.length} total={total} />}
 
@@ -389,7 +460,7 @@ export function LatestSongs() {
 
       {!hasNextPage && !isFetchingNextPage && songs.length > 0 && <p className="card-enter mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-purple-100 bg-[#f9f0ff] px-4 py-2 text-center text-sm font-semibold text-[#4a154b] tabular-nums">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
-        {monthLabel}{nation === "ALL" ? "" : ` ${nationLabel}`} 신곡 {total}곡을 모두 봤어요
+        {date ? `${date} 등록 신곡 ${total}곡을 모두 봤어요` : `${monthLabel}${nation === "ALL" ? "" : ` ${nationLabel}`} 신곡 ${total}곡을 모두 봤어요`}
       </p>}
     </> : null}
 

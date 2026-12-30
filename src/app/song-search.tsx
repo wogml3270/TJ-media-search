@@ -3,10 +3,14 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { badgeLabel, formatCredit, NATION_FILTERS } from "@/lib/format-song";
-import { clearRecentSearches, readRecentSearches, removeRecentSearch, saveRecentSearch, type RecentSearch } from "@/lib/recent-searches";
+import { topSetlistArtists } from "@/lib/setlist-artists";
+import type { ViewMode } from "@/lib/view-mode";
 import { SetlistButton } from "./setlist-button";
+import { useSetlist } from "./setlist-provider";
 import { SongCreditDetails } from "./song-credit-details";
 import { TjNumberBadge } from "./tj-number-badge";
+import { ViewModeToggle } from "./view-mode-toggle";
+import { useViewMode } from "./view-mode-provider";
 
 type NationType = "ALL" | "KOR" | "ENG" | "JPN";
 type SearchType = "0" | "1" | "2" | "4" | "8" | "16";
@@ -98,9 +102,27 @@ function highlightText(text: string | null, keyword: string): ReactNode {
     ? <mark key={index} className="search-highlight">{part}</mark> : part);
 }
 
-/** 모바일 카드와 데스크톱 표를 각각 렌더링한다. */
-function SongList({ songs, keyword }: { songs: SongPreview[]; keyword: string }) {
+/** 그리드 보기에서 쓰는 2열 컴팩트 검색 결과 카드다. */
+function SearchGridCard({ song, keyword }: { song: SongPreview; keyword: string }) {
+  return <li className="result-card card-enter flex min-w-0 flex-col gap-2 rounded-2xl bg-white p-3 text-left shadow-sm">
+    <h3 className="min-w-0 break-words text-[0.95rem] font-bold leading-snug [overflow-wrap:anywhere]">{highlightText(song.title, keyword)}</h3>
+    <p className="min-w-0 break-words text-xs text-stone-600 [overflow-wrap:anywhere]">{highlightText(song.artist, keyword)}</p>
+    {song.badges.length > 0 && <div className="flex min-w-0 flex-wrap gap-1">{song.badges.map((badge) => <span key={badge} className="max-w-full rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold leading-tight text-[#4a154b] [overflow-wrap:anywhere]">{badgeLabel(badge)}</span>)}</div>}
+    <div className="mt-auto flex min-w-0 items-center justify-between gap-1.5 pt-0.5">
+      <TjNumberBadge song={song} />
+      <SetlistButton song={song} compact />
+    </div>
+    <SongCreditDetails lyricist={song.lyricist} composer={song.composer} renderCredit={(credit) => highlightText(credit, keyword)} />
+  </li>;
+}
+
+/** 모바일 카드·데스크톱 표(리스트형)와 2~3열 그리드를 각각 렌더링한다. */
+function SongList({ songs, keyword, viewMode }: { songs: SongPreview[]; keyword: string; viewMode: ViewMode }) {
   if (songs.length === 0) return <p className="rounded-2xl bg-white p-6 text-center text-stone-500 shadow-sm">일치하는 결과가 없습니다.</p>;
+
+  if (viewMode === "grid") return <ul className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+    {songs.map((song) => <SearchGridCard key={song.tj_number} song={song} keyword={keyword} />)}
+  </ul>;
 
   return <>
     <ul className="grid min-w-0 gap-2.5 md:hidden">
@@ -162,12 +184,12 @@ function EmptyResults() {
 
 /** URL과 동기화된 모바일 퍼스트 TJ 검색 화면이다. */
 export function SongSearch() {
+  const { songs: setlistSongs } = useSetlist();
+  const { viewMode } = useViewMode();
   const [form, setForm] = useState(DEFAULT_QUERY);
   const [activeQuery, setActiveQuery] = useState<SearchQuery | null>(null);
   const [searchFormVisible, setSearchFormVisible] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [recentSearches, setRecentSearches] = useState<RecentSearch[]>([]);
-  const [recentSearchOwner, setRecentSearchOwner] = useState<"primary" | "drawer" | null>(null);
   // null이면 기본(검색 기준 통합 + 정확히 일치 해제)에서 접힌 상태, 상세 조건이 활성화되면 자동으로 펼친다.
   const [advancedOpenState, setAdvancedOpenState] = useState<boolean | null>(null);
   const searchFormRef = useRef<HTMLFormElement>(null);
@@ -251,38 +273,25 @@ export function SongSearch() {
     return () => observer.disconnect();
   }, []);
 
-  /** 브라우저에 저장된 최근 검색어를 hydration 이후 복원한다. */
-  useEffect(() => {
-    let active = true;
-    queueMicrotask(() => { if (active) setRecentSearches(readRecentSearches(window.localStorage)); });
-    return () => { active = false; };
-  }, []);
+  /** 최근 검색어 대신 셋리스트에 담긴 가수 빈도 상위 최대 6명을 원탭 칩으로 보여준다. */
+  const setlistArtists = useMemo(() => topSetlistArtists(setlistSongs, 6), [setlistSongs]);
 
-  /** 사용자가 실행한 검색을 최근 검색어에 저장하고 실제 검색을 시작한다. */
-  function rememberAndRun(query: SearchQuery) {
+  /** 사용자가 실행한 검색을 실제 검색에 반영하고 URL을 기록한다. */
+  function submitSearch(query: SearchQuery) {
     const normalizedQuery = { ...query, searchText: query.searchText.trim(), page: 1 };
     if (!normalizedQuery.searchText) return;
-    setRecentSearches(saveRecentSearch(window.localStorage, {
-      keyword: normalizedQuery.searchText,
-      nationType: normalizedQuery.nationType,
-      searchType: normalizedQuery.searchType,
-    }));
     runSearch(normalizedQuery);
     setMobileDrawerOpen(false);
-    setRecentSearchOwner(null);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); rememberAndRun(form); }
+  function handleSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); submitSearch(form); }
   function handleReset() { window.history.pushState({}, "", window.location.pathname); setForm(DEFAULT_QUERY); setAdvancedOpenState(null); setActiveQuery(null); setMobileDrawerOpen(false); }
   function updateForm<K extends keyof SearchQuery>(key: K, value: SearchQuery[K]) { setForm((current) => ({ ...current, [key]: value })); }
   function handleMore(searchType: "1" | "2" | "4" | "8" | "16") { if (activeQuery) runSearch({ ...activeQuery, searchType, page: 1 }); }
-  function handleRecentSearch(searchItem: RecentSearch) {
-    const nationType = searchItem.nationType === "KOR" || searchItem.nationType === "ENG" || searchItem.nationType === "JPN" ? searchItem.nationType : "ALL";
-    const searchType = ["0", "1", "2", "4", "8", "16"].includes(searchItem.searchType) ? searchItem.searchType as SearchType : "0";
-    rememberAndRun({ ...form, nationType, searchType, searchText: searchItem.keyword });
+  /** 셋리스트 가수 칩을 탭하면 그 가수의 곡을 가수명 기준으로 바로 검색한다. */
+  function handleArtistChip(artist: string) {
+    submitSearch({ ...DEFAULT_QUERY, searchType: "2", searchText: artist, page: 1 });
   }
-  function handleClearRecentSearches() { clearRecentSearches(window.localStorage); setRecentSearches([]); }
-  function handleRemoveRecentSearch(searchItem: RecentSearch) { setRecentSearches(removeRecentSearch(window.localStorage, searchItem)); }
 
   const keyword = activeQuery?.searchText ?? "";
   const visibleSections = result?.sections?.filter((section) => section.songs.length > 0) ?? [];
@@ -293,14 +302,14 @@ export function SongSearch() {
     || form.exactMatch !== DEFAULT_QUERY.exactMatch;
   const advancedActive = form.searchType !== "0" || form.exactMatch;
   const advancedOpen = advancedOpenState ?? advancedActive;
+  const showArtistSuggestions = form.searchText.trim() === "" && activeQuery === null && setlistArtists.length > 0;
   const selectClassName = "min-h-12 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 font-normal outline-none focus:border-[#4a154b] focus:ring-2 focus:ring-purple-100";
 
   /** 원본 폼과 모바일 드로어가 동일한 검색 조건 UI를 공유한다. */
   const renderSearchFields = (owner: "primary" | "drawer") => <div className="grid min-w-0 gap-3">
-    <div className="relative grid min-w-0 gap-1.5 text-left text-sm font-bold" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setRecentSearchOwner(null); }}>
+    <div className="grid min-w-0 gap-1.5 text-left text-sm font-bold">
       <label htmlFor={`search-input-${owner}`}>검색어</label>
-      <input id={`search-input-${owner}`} value={form.searchText} onFocus={() => setRecentSearchOwner(owner)} onKeyDown={(event) => { if (event.key === "Escape") setRecentSearchOwner(null); }} onChange={(event) => updateForm("searchText", event.target.value)} type="search" placeholder="곡 제목, 가수, 작사가 또는 작곡가" maxLength={100} required autoComplete="off" className="min-h-12 w-full min-w-0 rounded-xl border border-stone-300 px-4 text-[clamp(1rem,4vw,1.1rem)] font-normal outline-none focus:border-[#4a154b] focus:ring-2 focus:ring-purple-100" />
-      {recentSearchOwner === owner && recentSearches.length > 0 && <div className="absolute inset-x-0 top-full z-40 mt-2 grid max-h-64 min-w-0 gap-1 overflow-y-auto rounded-xl border border-stone-200 bg-white p-2 shadow-2xl"><div className="flex items-center justify-between px-2 py-1"><span className="text-xs font-bold text-stone-500">최근 검색어</span><button type="button" onClick={handleClearRecentSearches} className="min-h-8 rounded-3xl px-2 text-xs font-semibold text-stone-400">전체 삭제</button></div>{recentSearches.map((searchItem) => <div key={`${searchItem.searchedAt}-${searchItem.keyword}-${searchItem.nationType}-${searchItem.searchType}`} className="flex min-w-0 items-center rounded-lg hover:bg-purple-50"><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => handleRecentSearch(searchItem)} className="flex min-h-10 min-w-0 flex-1 items-center truncate px-3 text-left font-normal text-stone-700 hover:text-[#4a154b]">{searchItem.keyword}</button><button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => handleRemoveRecentSearch(searchItem)} aria-label={`${searchItem.keyword} 최근 검색어 삭제`} className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-full font-normal text-stone-400 hover:bg-white hover:text-red-600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-4" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg></button></div>)}</div>}
+      <input id={`search-input-${owner}`} value={form.searchText} onChange={(event) => updateForm("searchText", event.target.value)} type="search" placeholder="곡 제목, 가수, 작사가 또는 작곡가" maxLength={100} required autoComplete="off" className="min-h-12 w-full min-w-0 rounded-xl border border-stone-300 px-4 text-[clamp(1rem,4vw,1.1rem)] font-normal outline-none focus:border-[#4a154b] focus:ring-2 focus:ring-purple-100" />
     </div>
 
     <div className="flex min-w-0 flex-wrap items-center gap-2 text-left">
@@ -331,10 +340,29 @@ export function SongSearch() {
       {renderSearchFields("primary")}
     </form>
 
+    {showArtistSuggestions && <div className="grid min-w-0 gap-1.5 text-left">
+      <p className="text-xs font-bold tracking-wide text-stone-500">내 셋리스트 가수</p>
+      <div className="flex min-w-0 flex-wrap gap-1.5">
+        {setlistArtists.map((artist) => <button
+          key={artist}
+          type="button"
+          onClick={() => handleArtistChip(artist)}
+          aria-label={`${artist} 가수의 곡 검색`}
+          className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full border border-purple-200 bg-white px-3 text-sm font-bold text-[#4a154b] shadow-sm transition hover:bg-[#f9f0ff] active:scale-95"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="size-3.5 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <span className="min-w-0 truncate">{artist}</span>
+        </button>)}
+      </div>
+    </div>}
+
     {!searchFormVisible && mobileDrawerOpen && <button type="button" aria-label="검색 모달 닫기" onClick={() => setMobileDrawerOpen(false)} className="fixed inset-0 z-40 bg-stone-950/30 backdrop-blur-[2px] md:hidden" />}
     {!searchFormVisible && <div className={`mobile-search-sheet md:hidden ${mobileDrawerOpen ? "is-open" : ""}`}>
       <form onSubmit={handleSubmit} className="max-h-[calc(100dvh-4rem)] min-w-0 overflow-y-auto rounded-b-2xl bg-white p-4 shadow-2xl">{renderSearchFields("drawer")}</form>
-      <button type="button" aria-expanded={mobileDrawerOpen} aria-label={mobileDrawerOpen ? "검색창 닫기" : "검색창 열기"} onClick={() => setMobileDrawerOpen((open) => !open)} className="drawer-handle group mx-auto flex size-13 items-center justify-center rounded-b-2xl bg-[#4a154b] text-white shadow-xl active:scale-90"><svg className={`size-6 transition-transform duration-300 group-hover:scale-110 ${mobileDrawerOpen ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+      <button type="button" aria-expanded={mobileDrawerOpen} aria-label={mobileDrawerOpen ? "검색창 닫기" : "검색창 열기"} onClick={() => setMobileDrawerOpen((open) => !open)} className="mx-auto flex h-7 items-center justify-center gap-1 rounded-b-2xl border border-t-0 border-white/15 bg-[#4a154b]/85 px-3.5 text-[11px] font-bold tracking-wide text-white/95 shadow-[0_4px_14px_rgb(74_21_75/0.22)] backdrop-blur-md transition active:scale-95">
+        <span>검색창</span>
+        <svg className={`size-3.5 transition-transform duration-300 ${mobileDrawerOpen ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
     </div>}
 
     {loading && <div role="status" aria-live="polite" className="loading-panel flex min-w-0 items-center justify-center gap-3 rounded-2xl bg-white p-[clamp(1rem,5vw,1.5rem)] text-[#4a154b] shadow-sm"><span className="loading-spinner shrink-0" aria-hidden="true" /><span className="min-w-0 break-words font-semibold">TJ 곡 정보를 찾고 있어요</span></div>}
@@ -342,18 +370,21 @@ export function SongSearch() {
       <p className="min-w-0 flex-1 break-words text-sm font-semibold [overflow-wrap:anywhere]">{error}</p>
       <button type="button" onClick={() => void search.refetch()} className="min-h-11 shrink-0 rounded-full bg-[#4a154b] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[#611f69]">다시 시도</button>
     </div>}
+    {result && activeQuery && <div className={`flex min-w-0 items-center gap-2 ${activeQuery.searchType === "0" ? "justify-end" : "justify-between"}`}>
+      {activeQuery.searchType !== "0" && <span className="inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border border-purple-100 bg-[#f9f0ff] px-3 py-1.5 text-sm font-bold text-[#4a154b] tabular-nums">총 {result.parsed}곡</span>}
+      <ViewModeToggle />
+    </div>}
     {result && activeQuery?.searchType === "0" && (visibleSections.length > 0
       ? <div key={queryToUrl(activeQuery)} className="result-enter grid min-w-0 gap-[clamp(1.75rem,8vw,3.5rem)]">{visibleSections.map((section) => <section key={section.type} className="grid min-w-0 gap-3">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <h2 className="flex min-w-0 flex-wrap items-center gap-2 text-[clamp(1.35rem,5.5vw,2.1rem)] font-bold leading-tight">{section.label}<span className="shrink-0 whitespace-nowrap rounded-full border border-purple-100 bg-[#f9f0ff] px-2.5 py-1 text-xs font-bold text-[#4a154b] tabular-nums">{section.songs.length}곡</span></h2>
           <button type="button" onClick={() => handleMore(section.type)} className="min-h-10 shrink-0 rounded-full border border-purple-200 bg-white px-4 text-sm font-bold text-[#4a154b] shadow-sm transition hover:bg-[#f9f0ff]">더 보기 →</button>
         </div>
-        <SongList songs={section.songs} keyword={keyword} />
+        <SongList songs={section.songs} keyword={keyword} viewMode={viewMode} />
       </section>)}</div>
       : <EmptyResults />)}
     {result && activeQuery && activeQuery.searchType !== "0" && <div key={queryToUrl(activeQuery)} className="result-enter grid min-w-0 gap-4">
-      <span className="inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border border-purple-100 bg-[#f9f0ff] px-3 py-1.5 text-sm font-bold text-[#4a154b] tabular-nums">총 {result.parsed}곡</span>
-      <SongList songs={result.songs} keyword={keyword} />
+      <SongList songs={result.songs} keyword={keyword} viewMode={viewMode} />
       {result.songs.length > 0 && search.hasNextPage && <button type="button" disabled={search.isFetchingNextPage} onClick={() => void search.fetchNextPage()} className="mx-auto flex min-h-12 w-full max-w-sm items-center justify-center gap-2 rounded-full border border-purple-200 bg-white px-5 font-bold text-[#4a154b] shadow-sm transition hover:bg-[#f9f0ff] disabled:opacity-60">{search.isFetchingNextPage ? <><span className="loading-spinner" aria-hidden="true" />검색 결과를 더 불러오는 중…</> : "검색 결과 더 불러오기"}</button>}
     </div>}
   </section>;

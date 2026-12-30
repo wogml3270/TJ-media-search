@@ -5,9 +5,11 @@ import {
   currentKoreaMonth,
   dedupeByTjNumber,
   formatCredit,
+  dateFromUrlSearch,
   formatMonthLabel,
   groupSongsByPublishedAt,
   isFutureMonth,
+  isValidDate,
   isValidMonth,
   latestSongsEndpoint,
   monthFromUrlSearch,
@@ -76,6 +78,21 @@ test("신곡 API 주소는 month와 page 계약을 유지한다", () => {
   assert.equal(latestSongsEndpoint("2026-12", 2), "/api/latest-songs?month=2026-12&page=2");
   assert.equal(latestSongsEndpoint("2026-12", 1, "ALL"), "/api/latest-songs?month=2026-12&page=1");
   assert.equal(latestSongsEndpoint("2026-12", 3, "ENG"), "/api/latest-songs?month=2026-12&page=3&nation=ENG");
+  assert.equal(latestSongsEndpoint("2026-12", 1, "ALL", "2026-12-20"), "/api/latest-songs?month=2026-12&page=1&date=2026-12-20");
+  assert.equal(latestSongsEndpoint("2026-12", 2, "JPN", "2026-12-29"), "/api/latest-songs?month=2026-12&page=2&nation=JPN&date=2026-12-29");
+  assert.equal(latestSongsEndpoint("2026-12", 1, "ALL", "2026-12-99"), "/api/latest-songs?month=2026-12&page=1");
+});
+
+test("YYYY-MM-DD 등록일 형식을 검증하고 URL에서 복원한다", () => {
+  assert.equal(isValidDate("2026-12-20"), true);
+  assert.equal(isValidDate("2026-02-29"), false);
+  assert.equal(isValidDate("2024-02-29"), true);
+  assert.equal(isValidDate("2026-13-01"), false);
+  assert.equal(isValidDate("2026-12-1"), false);
+  assert.equal(isValidDate(""), false);
+  assert.equal(dateFromUrlSearch("?view=latest&month=2026-12&date=2026-12-20"), "2026-12-20");
+  assert.equal(dateFromUrlSearch("?view=latest&date=2026-02-30"), null);
+  assert.equal(dateFromUrlSearch("?view=latest&month=2026-12"), null);
 });
 
 test("국가 필터 값을 검증하고 URL에서 복원한다", () => {

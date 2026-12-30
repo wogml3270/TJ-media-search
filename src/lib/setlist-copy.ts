@@ -16,7 +16,7 @@ export function formatSetlistCopyText(songs: CopyableSong[], sungNumbers?: Reado
   }).join("\n");
 }
 
-/** 곡 제목과 가수로 유튜브 검색 결과 링크를 만든다. */
-export function youtubeSearchUrl(title: string, artist: string): string {
-  return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} ${artist}`)}`;
+/** TJ 공식 유튜브 채널(ziller)에서 TJ 번호로 곡 영상을 검색하는 링크를 만든다. */
+export function tjYoutubeUrl(tjNumber: string): string {
+  return `https://www.youtube.com/user/ziller/search?query=${encodeURIComponent(tjNumber.trim())}`;
 }

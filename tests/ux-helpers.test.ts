@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatSetlistCopyText, youtubeSearchUrl } from "../src/lib/setlist-copy";
+import { formatSetlistCopyText, tjYoutubeUrl } from "../src/lib/setlist-copy";
 import { clearSungToday, currentKoreaDate, readSungToday, SUNG_TODAY_STORAGE_KEY, toggleSungToday } from "../src/lib/sung-today";
 
 /** 테스트용 메모리 Storage 구현이다. */
@@ -29,11 +29,9 @@ test("부른 곡 체크가 있는 곡은 목록 끝에 ✓를 붙인다", () => 
   assert.equal(text, "1. 怪盗 - back number (TJ 90249)\n2. 첫 눈 - 성시경 (TJ 90244) ✓");
 });
 
-test("유튜브 검색 링크를 제목과 가수로 인코딩해 만든다", () => {
-  assert.equal(
-    youtubeSearchUrl("怪盗", "back number"),
-    `https://www.youtube.com/results?search_query=${encodeURIComponent("怪盗 back number")}`,
-  );
+test("TJ 공식 유튜브 채널 검색 링크를 TJ 번호로 만든다", () => {
+  assert.equal(tjYoutubeUrl("38992"), "https://www.youtube.com/user/ziller/search?query=38992");
+  assert.equal(tjYoutubeUrl(" 90293 "), "https://www.youtube.com/user/ziller/search?query=90293");
 });
 
 test("한국 시간 기준 오늘 날짜를 계산한다", () => {

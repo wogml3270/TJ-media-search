@@ -24,6 +24,15 @@ export function isValidMonth(month: string): boolean {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
 }
 
+/** YYYY-MM-DD 형식의 날짜가 실제 달력에 존재하는지 검사한다. */
+export function isValidDate(date: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const [year, month, day] = date.split("-").map(Number);
+  if (year < 2000 || year > 2100) return false;
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+}
+
 /** YYYY-MM 월을 지정한 개월 수만큼 앞뒤로 이동한다. */
 export function shiftMonth(month: string, delta: number): string {
   const [year, monthNumber] = month.split("-").map(Number);
@@ -69,10 +78,17 @@ export function nationFromUrlSearch(search: string): NationFilter {
   return nationFromQuery(new URLSearchParams(search).get("nation"));
 }
 
-/** 신곡 API 호출 주소를 만든다. month·page 계약은 유지하고 nation은 선택적으로만 붙인다. */
-export function latestSongsEndpoint(month: string, page: number, nation: NationFilter = "ALL"): string {
+/** URL 쿼리에서 검증된 신곡 등록일 필터(YYYY-MM-DD)를 복원한다. 잘못된 값이면 null이다. */
+export function dateFromUrlSearch(search: string): string | null {
+  const date = new URLSearchParams(search).get("date")?.trim() ?? "";
+  return isValidDate(date) ? date : null;
+}
+
+/** 신곡 API 호출 주소를 만든다. month·page 계약은 유지하고 nation·date는 선택적으로만 붙인다. */
+export function latestSongsEndpoint(month: string, page: number, nation: NationFilter = "ALL", date: string | null = null): string {
   const params = new URLSearchParams({ month, page: String(page) });
   if (nation !== "ALL") params.set("nation", nation);
+  if (date && isValidDate(date)) params.set("date", date);
   return `/api/latest-songs?${params}`;
 }
 

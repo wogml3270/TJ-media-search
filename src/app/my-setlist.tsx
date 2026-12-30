@@ -12,6 +12,8 @@ import { clearSungToday, readSungToday, toggleSungToday } from "@/lib/sung-today
 import { useAuth } from "./auth-provider";
 import { useSetlist } from "./setlist-provider";
 import { TjNumberBadge } from "./tj-number-badge";
+import { ViewModeToggle } from "./view-mode-toggle";
+import { useViewMode } from "./view-mode-provider";
 
 /** 한 곡을 마우스·터치·키보드로 이동할 수 있는 셋리스트 행으로 렌더링한다. */
 function SortableSetlistItem({ song, sung, onRemove, onToggleSung }: {
@@ -41,10 +43,37 @@ function SortableSetlistItem({ song, sung, onRemove, onToggleSung }: {
   </li>;
 }
 
+/** 그리드 보기에서 쓰는 컴팩트 셋리스트 카드다. 체크·제거는 그대로 가능하고 순서 이동은 리스트 보기에서 한다. */
+function SetlistGridItem({ song, sung, onRemove, onToggleSung }: {
+  song: SetlistSong;
+  sung: boolean;
+  onRemove: (tjNumber: string) => void;
+  onToggleSung: (tjNumber: string) => void;
+}) {
+  return <li className={`result-card card-enter flex min-w-0 flex-col gap-2 rounded-2xl bg-white p-3 shadow-sm ${sung ? "opacity-55" : ""}`}>
+    <div className="min-w-0">
+      <h3 className={`min-w-0 break-words text-[0.95rem] font-bold leading-snug [overflow-wrap:anywhere] ${sung ? "line-through decoration-2" : ""}`}>{song.title}</h3>
+      <p className="mt-0.5 truncate text-xs text-stone-500">{song.artist}</p>
+    </div>
+    <div className="mt-auto grid min-w-0 gap-1.5 pt-0.5">
+      <div className="min-w-0"><TjNumberBadge song={song} /></div>
+      <div className="flex min-w-0 items-center justify-between gap-1">
+        <button type="button" aria-pressed={sung} aria-label={`${song.title} 오늘 부른 곡 체크`} onClick={() => onToggleSung(song.tj_number)} className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 transition active:scale-95 ${sung ? "border-[#007a5a] bg-[#007a5a] text-white" : "border-stone-200 bg-white text-stone-300 hover:border-[#007a5a]/50 hover:text-[#007a5a]"}`}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+        </button>
+        <button type="button" onClick={() => onRemove(song.tj_number)} aria-label={`${song.title} 제거`} className="flex size-9 shrink-0 items-center justify-center rounded-full text-stone-400 hover:bg-red-50 hover:text-red-600">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden="true"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="m6 7 1 13h10l1-13" /><path d="M10 11v5M14 11v5" /></svg>
+        </button>
+      </div>
+    </div>
+  </li>;
+}
+
 /** 비로그인 로컬 저장과 로그인 계정 저장을 동일한 셋리스트 화면으로 보여준다. */
 export function MySetlist() {
   const { user } = useAuth();
   const { songs, loading, removeSong, moveSong, clearSongs } = useSetlist();
+  const { viewMode } = useViewMode();
   const [clearConfirmationOpen, setClearConfirmationOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState<string | null>(null);
@@ -121,24 +150,30 @@ export function MySetlist() {
         </h2>
       </div>
       {songs.length > 0 && <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <button type="button" onClick={() => void handleCopyList()} className={`inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-bold shadow-sm transition active:scale-95 ${listCopied ? "bg-[#007a5a] text-white" : "border border-purple-200 bg-white text-[#4a154b] hover:bg-[#f9f0ff]"}`}>{listCopied ? "복사됨!" : "목록 복사"}</button>
+        <button type="button" onClick={() => void handleCopyList()} className={`inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-bold shadow-sm transition active:scale-95 ${listCopied ? "bg-[#007a5a] text-white" : "border border-purple-200 bg-white text-[#4a154b] hover:bg-[#f9f0ff]"}`}>{listCopied ? "복사됨!" : "목록 전체 복사"}</button>
         <button type="button" onClick={() => { setClearError(null); setClearConfirmationOpen(true); }} className="min-h-10 shrink-0 rounded-full border border-stone-200 bg-white px-4 text-sm font-semibold text-stone-500 shadow-sm transition hover:text-[#cc4117]">전체 비우기</button>
       </div>}
     </header>
     {!user && <p className="min-w-0 break-words rounded-xl bg-purple-50 p-4 text-sm leading-relaxed text-[#4a154b] [overflow-wrap:anywhere]">현재 기기에만 보관 중이에요. 로그인하면 지금 담은 곡을 계정으로 옮겨 다른 기기에서도 볼 수 있어요.</p>}
     {sortingError && <p role="alert" className="min-w-0 break-words rounded-xl bg-red-50 p-3 text-sm text-red-700">{sortingError}</p>}
-    {songs.length > 0 && <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-600 shadow-sm tabular-nums">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="size-3.5 shrink-0 text-[#007a5a]" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
-        부른 곡 {sungCount}/{songs.length}
-      </span>
-      {sungCount > 0 && <button type="button" onClick={handleClearSung} className="min-h-9 rounded-full px-3 text-xs font-semibold text-stone-500 underline-offset-4 hover:text-[#4a154b] hover:underline">체크 초기화</button>}
+    {songs.length > 0 && <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-600 shadow-sm tabular-nums">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="size-3.5 shrink-0 text-[#007a5a]" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+          부른 곡 {sungCount}/{songs.length}
+        </span>
+        {sungCount > 0 && <button type="button" onClick={handleClearSung} className="min-h-9 rounded-full px-3 text-xs font-semibold text-stone-500 underline-offset-4 hover:text-[#4a154b] hover:underline">체크 초기화</button>}
+      </div>
+      <ViewModeToggle />
     </div>}
+    {songs.length > 0 && viewMode === "grid" && songs.length > 1 && <p className="text-xs text-stone-500">순서 변경은 리스트 보기에서 할 수 있어요.</p>}
     {songs.length === 0 ? <div className="grid justify-items-center gap-2 rounded-2xl bg-white p-8 text-center shadow-sm">
       <span className="flex size-12 items-center justify-center rounded-full bg-[#f9f0ff] text-xl text-[#4a154b]" aria-hidden="true">♬</span>
       <p className="font-bold text-stone-700">아직 담은 곡이 없어요.</p>
       <p className="text-sm text-stone-500">‘+’ 버튼으로 마음에 드는 곡을 추가해보세요.</p>
-    </div> : <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+    </div> : viewMode === "grid" ? <ul className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+      {songs.map((song) => <SetlistGridItem key={song.tj_number} song={song} sung={sungToday.has(song.tj_number)} onRemove={(tjNumber) => void removeSong(tjNumber)} onToggleSung={handleToggleSung} />)}
+    </ul> : <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <SortableContext items={songs.map((song) => song.tj_number)} strategy={verticalListSortingStrategy}>
         <ul className="grid min-w-0 gap-2.5 sm:gap-3">{songs.map((song) => <SortableSetlistItem key={song.tj_number} song={song} sung={sungToday.has(song.tj_number)} onRemove={(tjNumber) => void removeSong(tjNumber)} onToggleSung={handleToggleSung} />)}</ul>
       </SortableContext>

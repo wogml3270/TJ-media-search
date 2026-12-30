@@ -5,28 +5,34 @@ import { LatestSongs } from "./latest-songs";
 import { MySetlist } from "./my-setlist";
 import { SongSearch } from "./song-search";
 
-type View = "search" | "latest" | "setlist";
+export type View = "search" | "latest" | "setlist";
 
 const TABS: Array<{ view: View; label: string }> = [
+  { view: "setlist", label: "내 셋리스트" },
   { view: "search", label: "노래 검색" },
   { view: "latest", label: "이달의 신곡" },
-  { view: "setlist", label: "내 셋리스트" },
 ];
 
-/** URL의 view 값을 화면 탭 상태로 변환한다. */
-function viewFromUrl(): View {
-  const view = new URLSearchParams(window.location.search).get("view");
-  return view === "latest" || view === "setlist" ? view : "search";
+/**
+ * URL의 view·q 값을 화면 탭 상태로 변환한다.
+ * view가 없으면 기본 화면인 내 셋리스트를 열고, ?q= 검색 공유 URL은 검색 탭을 연다.
+ */
+export function viewFromUrl(search: string): View {
+  const params = new URLSearchParams(search);
+  const view = params.get("view");
+  if (view === "latest" || view === "search" || view === "setlist") return view;
+  if (params.get("q")?.trim()) return "search";
+  return "setlist";
 }
 
-/** 검색과 이달의 신곡을 URL 뒤로가기와 함께 전환하는 최상위 탭이다. */
+/** 검색·신곡·셋리스트를 URL 뒤로가기와 함께 전환하는 최상위 탭이다. */
 export function SongExplorer() {
-  const [view, setView] = useState<View>("search");
-  const lastSearchUrl = useRef("/");
+  const [view, setView] = useState<View>("setlist");
+  const lastSearchUrl = useRef("/?view=search");
 
   useEffect(() => {
     const restore = () => {
-      const nextView = viewFromUrl();
+      const nextView = viewFromUrl(window.location.search);
       setView(nextView);
       if (nextView === "search") lastSearchUrl.current = `${window.location.pathname}${window.location.search}`;
     };
