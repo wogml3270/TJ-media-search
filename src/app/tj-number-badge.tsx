@@ -71,7 +71,7 @@ export function TjNumberBadge({ song }: { song: TjNumberSong }) {
           <button type="button" onClick={() => void copyNumber()} className="flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-white px-4 font-bold text-[#4a154b] shadow-sm transition active:scale-95">
             {copied ? "복사됨!" : "번호 복사"}
           </button>
-          <a href={tjYoutubeUrl(song.tj_number)} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-white/40 bg-white/5 px-4 font-bold text-white transition hover:bg-white/10 active:scale-95">
+          <a href={tjYoutubeUrl(song.tj_number, song.title, song.artist)} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-white/40 bg-white/5 px-4 font-bold text-white transition hover:bg-white/10 active:scale-95">
             TJ 유튜브
           </a>
         </div>

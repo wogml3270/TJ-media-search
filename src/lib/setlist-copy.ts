@@ -16,7 +16,13 @@ export function formatSetlistCopyText(songs: CopyableSong[], sungNumbers?: Reado
   }).join("\n");
 }
 
-/** TJ 공식 유튜브 채널(ziller)에서 TJ 번호로 곡 영상을 검색하는 링크를 만든다. */
-export function tjYoutubeUrl(tjNumber: string): string {
-  return `https://www.youtube.com/user/ziller/search?query=${encodeURIComponent(tjNumber.trim())}`;
+/** TJ 번호로 ziller 채널 영상을 찾아 바로 재생 페이지로 보내는 내부 API 링크를 만든다. */
+export function tjYoutubeUrl(tjNumber: string, title?: string, artist?: string): string {
+  const params = new URLSearchParams();
+  params.set("tj", tjNumber.trim());
+  const trimmedTitle = title?.trim();
+  const trimmedArtist = artist?.trim();
+  if (trimmedTitle) params.set("title", trimmedTitle);
+  if (trimmedArtist) params.set("artist", trimmedArtist);
+  return `/api/tj-youtube?${params.toString()}`;
 }

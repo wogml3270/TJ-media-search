@@ -29,9 +29,17 @@ test("부른 곡 체크가 있는 곡은 목록 끝에 ✓를 붙인다", () => 
   assert.equal(text, "1. 怪盗 - back number (TJ 90249)\n2. 첫 눈 - 성시경 (TJ 90244) ✓");
 });
 
-test("TJ 공식 유튜브 채널 검색 링크를 TJ 번호로 만든다", () => {
-  assert.equal(tjYoutubeUrl("38992"), "https://www.youtube.com/user/ziller/search?query=38992");
-  assert.equal(tjYoutubeUrl(" 90293 "), "https://www.youtube.com/user/ziller/search?query=90293");
+test("TJ 유튜브 링크는 TJ 번호와 곡 정보를 내부 리다이렉트 API로 넘긴다", () => {
+  assert.equal(tjYoutubeUrl("38992"), "/api/tj-youtube?tj=38992");
+  assert.equal(tjYoutubeUrl(" 90293 "), "/api/tj-youtube?tj=90293");
+  const withSong = new URL(tjYoutubeUrl("38992", " 낙엽 엔딩 ", "장범준"), "https://example.com");
+  assert.equal(withSong.pathname, "/api/tj-youtube");
+  assert.equal(withSong.searchParams.get("tj"), "38992");
+  assert.equal(withSong.searchParams.get("title"), "낙엽 엔딩");
+  assert.equal(withSong.searchParams.get("artist"), "장범준");
+  const withoutSong = new URL(tjYoutubeUrl("90293"), "https://example.com");
+  assert.equal(withoutSong.searchParams.has("title"), false);
+  assert.equal(withoutSong.searchParams.has("artist"), false);
 });
 
 test("한국 시간 기준 오늘 날짜를 계산한다", () => {
