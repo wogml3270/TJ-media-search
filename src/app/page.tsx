@@ -21,7 +21,15 @@ export default function Home() {
       <div className="grid w-full min-w-0 content-start">
         <header className="flex w-full min-w-0 items-center justify-between gap-2 text-left">
           <div className="flex min-w-0 items-center gap-[clamp(0.4rem,1.8vw,0.6rem)]">
-            <span aria-hidden="true" className="flex size-[clamp(1.8rem,7.4vw,2.35rem)] shrink-0 items-center justify-center rounded-[clamp(0.5rem,2.2vw,0.7rem)] bg-[#4a154b] text-[clamp(0.9rem,3.8vw,1.15rem)] leading-none text-white shadow-sm">♬</span>
+            {/* 파비콘(src/app/icon.svg)과 같은 마이크·검색 심볼을 그대로 사용한다. */}
+            <svg aria-hidden="true" viewBox="0 0 64 64" className="size-[clamp(1.8rem,7.4vw,2.35rem)] shrink-0 drop-shadow-sm">
+              <rect width="64" height="64" rx="16" fill="#4a154b" />
+              <path d="M27 13a8 8 0 0 1 8 8v12a8 8 0 0 1-16 0V21a8 8 0 0 1 8-8Z" fill="#fff" />
+              <path d="M14.5 31.5a2.5 2.5 0 0 1 5 0V33a7.5 7.5 0 0 0 15 0v-1.5a2.5 2.5 0 0 1 5 0V33A12.5 12.5 0 0 1 29.5 45.25V49H35a2.5 2.5 0 0 1 0 5H19a2.5 2.5 0 0 1 0-5h5.5v-3.75A12.5 12.5 0 0 1 14.5 33v-1.5Z" fill="#e9d5ff" />
+              <circle cx="45" cy="19" r="7" fill="#f4ede4" />
+              <path d="m50 24 5 5" stroke="#f4ede4" strokeWidth="4" strokeLinecap="round" />
+              <path d="M43 16v5.2a2.6 2.6 0 1 1-2-2.53V14l5-1.2V18a2.6 2.6 0 1 1-2-2.53V15.1Z" fill="#4a154b" />
+            </svg>
             <div className="flex min-w-0 flex-col justify-center">
               <h1 className="whitespace-nowrap text-[clamp(1.1rem,4.8vw,1.55rem)] font-bold leading-[1.12] tracking-tight text-[#4a154b]">TJ 노래 검색</h1>
               <p className="mt-[clamp(0.1rem,0.5vw,0.2rem)] whitespace-nowrap text-[clamp(0.66rem,2.6vw,0.8rem)] leading-none text-stone-500">나만의 셋리스트</p>

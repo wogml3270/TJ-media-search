@@ -1,9 +1,9 @@
-/** TJ 공식 유튜브 채널(ziller) 검색과 바로 재생 리다이렉트에 쓰는 순수 함수들이다. */
+/** TJ 공식 유튜브 채널(ziller) 검색과 썸네일 미리보기·바로 재생 링크에 쓰는 순수 함수들이다. */
 
 export const ZILLER_CHANNEL_SEARCH_URL = "https://www.youtube.com/user/ziller/search";
 export const YOUTUBE_WATCH_URL = "https://www.youtube.com/watch";
 export const YOUTUBE_RESULTS_URL = "https://www.youtube.com/results";
-export const YOUTUBE_EMBED_BASE_URL = "https://www.youtube-nocookie.com/embed";
+export const YOUTUBE_THUMBNAIL_BASE_URL = "https://i.ytimg.com/vi";
 
 /** ziller 채널 검색 페이지에서 추출한 영상 후보다. */
 export interface ZillerVideoCandidate {
@@ -21,28 +21,45 @@ export function buildYoutubeWatchUrl(videoId: string): string {
   return `${YOUTUBE_WATCH_URL}?v=${encodeURIComponent(videoId)}`;
 }
 
-/**
- * videoId로 앱 안(iframe)에서 바로 재생할 유튜브 임베드 URL을 만든다.
- * youtube-nocookie 도메인은 일반 youtube.com/embed보다 쿠키·호환성 문제가 적다.
- */
-export function buildYoutubeEmbedUrl(videoId: string): string {
-  return `${YOUTUBE_EMBED_BASE_URL}/${encodeURIComponent(videoId)}?autoplay=1&rel=0&playsinline=1`;
+/** videoId로 유튜브 썸네일 이미지 URL을 만든다. hqdefault는 영상마다 항상 존재한다. */
+export function buildYoutubeThumbnailUrl(videoId: string): string {
+  return `${YOUTUBE_THUMBNAIL_BASE_URL}/${encodeURIComponent(videoId)}/hqdefault.jpg`;
 }
 
-/** 인앱 플레이어(JSON 응답)에 쓰는 응답 본문이다. */
+/**
+ * ziller 영상 제목에서 채널 접두어([TJ노래방])와 접미어(/ TJ Karaoke)를 떼어낸다.
+ * 정리한 결과가 비면 원래 제목을 그대로 돌려주고, 제목이 없으면 null을 돌려준다.
+ */
+export function cleanZillerVideoTitle(title?: string | null): string | null {
+  const trimmed = (title ?? "").replace(/\s+/g, " ").trim();
+  if (!trimmed) return null;
+  const cleaned = trimmed
+    .replace(/^\[TJ\s*노래방\]\s*/i, "")
+    .replace(/\s*\/\s*TJ\s*Karaoke\s*$/i, "")
+    .trim();
+  return cleaned || trimmed;
+}
+
+/** 유튜브 썸네일 프리뷰(JSON 응답)에 쓰는 응답 본문이다. */
 export interface TjYoutubeResult {
   videoId: string | null;
   watchUrl: string;
-  embedUrl: string | null;
+  thumbnailUrl: string | null;
+  videoTitle: string | null;
   fallbackUrl: string;
 }
 
-/** 영상을 찾았는지 여부에 따라 인앱 플레이어용 JSON 응답 본문을 만든다. */
-export function buildTjYoutubeResult(videoId: string | null, fallbackUrl: string): TjYoutubeResult {
+/** 영상을 찾았는지 여부에 따라 유튜브 썸네일 프리뷰용 JSON 응답 본문을 만든다. */
+export function buildTjYoutubeResult(
+  videoId: string | null,
+  fallbackUrl: string,
+  videoTitle?: string | null,
+): TjYoutubeResult {
   return {
     videoId,
     watchUrl: videoId ? buildYoutubeWatchUrl(videoId) : fallbackUrl,
-    embedUrl: videoId ? buildYoutubeEmbedUrl(videoId) : null,
+    thumbnailUrl: videoId ? buildYoutubeThumbnailUrl(videoId) : null,
+    videoTitle: videoId ? cleanZillerVideoTitle(videoTitle) : null,
     fallbackUrl,
   };
 }
@@ -180,6 +197,26 @@ export function normalizeYoutubeMatchText(text: string): string {
 }
 
 /**
+ * 검색 결과 후보 중 곡 정보와 맞는 첫 영상(videoId·제목)을 고른다.
+ * 제목·가수가 주어지면 영상 제목에 정규화된 제목과 가수가 모두 들어 있어야 오탐으로 보지 않는다.
+ */
+export function pickZillerVideo(
+  candidates: ZillerVideoCandidate[],
+  song: { title?: string | null; artist?: string | null } = {},
+): ZillerVideoCandidate | null {
+  const title = normalizeYoutubeMatchText(song.title ?? "");
+  const artist = normalizeYoutubeMatchText(song.artist ?? "");
+  if (!title && !artist) return candidates[0] ?? null;
+  for (const candidate of candidates) {
+    const videoTitle = normalizeYoutubeMatchText(candidate.title);
+    if (title && !videoTitle.includes(title)) continue;
+    if (artist && !videoTitle.includes(artist)) continue;
+    return candidate;
+  }
+  return null;
+}
+
+/**
  * 검색 결과 후보 중 곡 정보와 맞는 첫 영상을 고른다.
  * 제목·가수가 주어지면 영상 제목에 정규화된 제목과 가수가 모두 들어 있어야 오탐으로 보지 않는다.
  */
@@ -187,16 +224,15 @@ export function pickZillerVideoId(
   candidates: ZillerVideoCandidate[],
   song: { title?: string | null; artist?: string | null } = {},
 ): string | null {
-  const title = normalizeYoutubeMatchText(song.title ?? "");
-  const artist = normalizeYoutubeMatchText(song.artist ?? "");
-  if (!title && !artist) return candidates[0]?.videoId ?? null;
-  for (const candidate of candidates) {
-    const videoTitle = normalizeYoutubeMatchText(candidate.title);
-    if (title && !videoTitle.includes(title)) continue;
-    if (artist && !videoTitle.includes(artist)) continue;
-    return candidate.videoId;
-  }
-  return null;
+  return pickZillerVideo(candidates, song)?.videoId ?? null;
+}
+
+/** ziller 검색 HTML에서 곡과 일치하는 첫 영상(videoId·제목)을 찾는다. 없으면 null. */
+export function findZillerVideo(
+  html: string,
+  song: { title?: string | null; artist?: string | null } = {},
+): ZillerVideoCandidate | null {
+  return pickZillerVideo(extractZillerVideoCandidates(html), song);
 }
 
 /** ziller 검색 HTML에서 곡과 일치하는 첫 영상의 videoId를 찾는다. 없으면 null. */
@@ -204,5 +240,5 @@ export function findZillerVideoId(
   html: string,
   song: { title?: string | null; artist?: string | null } = {},
 ): string | null {
-  return pickZillerVideoId(extractZillerVideoCandidates(html), song);
+  return findZillerVideo(html, song)?.videoId ?? null;
 }

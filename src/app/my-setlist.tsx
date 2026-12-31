@@ -182,7 +182,7 @@ export function MySetlist({ onNavigateView }: { onNavigateView?: (view: "search"
       <span className="flex size-[clamp(2.25rem,9.5vw,3rem)] items-center justify-center rounded-full bg-[#f9f0ff] text-[clamp(1rem,4.4vw,1.25rem)] text-[#4a154b]" aria-hidden="true">♬</span>
       <p className="text-[clamp(0.88rem,3.6vw,1rem)] font-bold text-stone-700">아직 담은 곡이 없어요.</p>
       <p className="min-w-0 break-words text-[clamp(0.72rem,3vw,0.875rem)] leading-relaxed text-stone-500 [overflow-wrap:anywhere]">
-        ‘+’ 버튼으로 마음에 드는 곡을 추가하거나, {EMPTY_SETLIST_LINKS.map((link, index) => <span key={link.view}>
+        {EMPTY_SETLIST_LINKS.map((link, index) => <span key={link.view}>
           {index > 0 && (index === EMPTY_SETLIST_LINKS.length - 1 ? " 또는 " : ", ")}
           <a
             href={link.href}

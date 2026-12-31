@@ -4,7 +4,8 @@ import {
   buildYoutubeFallbackUrl,
   buildYoutubeWatchUrl,
   buildZillerSearchUrl,
-  findZillerVideoId,
+  findZillerVideo,
+  type ZillerVideoCandidate,
 } from "@/lib/tj-youtube";
 
 export const runtime = "nodejs";
@@ -27,16 +28,16 @@ function redirectResponse(location: string, cacheControl: string): NextResponse 
   });
 }
 
-/** 인앱 플레이어용 JSON 응답에 캐시 정책 헤더를 붙여 돌려준다. */
-function jsonResponse(videoId: string | null, fallbackUrl: string, cacheControl: string): NextResponse {
-  return NextResponse.json(buildTjYoutubeResult(videoId, fallbackUrl), {
+/** 유튜브 썸네일 프리뷰용 JSON 응답에 캐시 정책 헤더를 붙여 돌려준다. */
+function jsonResponse(video: ZillerVideoCandidate | null, fallbackUrl: string, cacheControl: string): NextResponse {
+  return NextResponse.json(buildTjYoutubeResult(video?.videoId ?? null, fallbackUrl, video?.title ?? null), {
     status: 200,
     headers: { "Cache-Control": cacheControl },
   });
 }
 
-/** TJ 번호로 ziller 채널에서 일치하는 영상의 videoId를 찾는다. 없으면 null. */
-async function findVideoId(tj: string, title: string, artist: string): Promise<string | null> {
+/** TJ 번호로 ziller 채널에서 일치하는 영상(videoId·제목)을 찾는다. 없으면 null. */
+async function findVideo(tj: string, title: string, artist: string): Promise<ZillerVideoCandidate | null> {
   try {
     const response = await fetch(buildZillerSearchUrl(tj), {
       headers: {
@@ -50,7 +51,7 @@ async function findVideoId(tj: string, title: string, artist: string): Promise<s
     });
     if (response.ok) {
       const html = await response.text();
-      return findZillerVideoId(html, { title, artist });
+      return findZillerVideo(html, { title, artist });
     }
   } catch {
     // 타임아웃·네트워크 오류·파싱 실패 시 영상을 찾지 못한 것으로 처리한다.
@@ -61,7 +62,7 @@ async function findVideoId(tj: string, title: string, artist: string): Promise<s
 /**
  * TJ 번호로 ziller 유튜브 채널에서 곡 영상을 찾는다.
  * 기본은 영상 바로 재생(또는 검색)으로 302 리다이렉트하고,
- * format=json이면 앱 안의 인앱 플레이어가 쓸 JSON을 돌려준다.
+ * format=json이면 앱 안의 썸네일 프리뷰 카드가 쓸 JSON을 돌려준다.
  */
 export async function GET(request: Request) {
   const searchParams = new URL(request.url).searchParams;
@@ -75,14 +76,14 @@ export async function GET(request: Request) {
   }
 
   const fallbackUrl = buildYoutubeFallbackUrl(tj, title, artist);
-  const videoId = await findVideoId(tj, title, artist);
+  const video = await findVideo(tj, title, artist);
 
   if (wantsJson) {
-    return videoId
-      ? jsonResponse(videoId, fallbackUrl, SUCCESS_CACHE_CONTROL)
+    return video
+      ? jsonResponse(video, fallbackUrl, SUCCESS_CACHE_CONTROL)
       : jsonResponse(null, fallbackUrl, FALLBACK_CACHE_CONTROL);
   }
 
-  if (videoId) return redirectResponse(buildYoutubeWatchUrl(videoId), SUCCESS_CACHE_CONTROL);
+  if (video) return redirectResponse(buildYoutubeWatchUrl(video.videoId), SUCCESS_CACHE_CONTROL);
   return redirectResponse(fallbackUrl, FALLBACK_CACHE_CONTROL);
 }

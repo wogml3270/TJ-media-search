@@ -2,13 +2,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildTjYoutubeResult,
-  buildYoutubeEmbedUrl,
   buildYoutubeFallbackUrl,
+  buildYoutubeThumbnailUrl,
   buildYoutubeWatchUrl,
   buildZillerSearchUrl,
+  cleanZillerVideoTitle,
   extractYtInitialData,
   extractZillerVideoCandidates,
+  findZillerVideo,
   findZillerVideoId,
+  pickZillerVideo,
   pickZillerVideoId,
 } from "../src/lib/tj-youtube";
 
@@ -135,26 +138,55 @@ test("ziller 검색 URL과 바로 재생 URL을 만든다", () => {
   assert.equal(buildYoutubeWatchUrl("43pbXgfMTLs"), "https://www.youtube.com/watch?v=43pbXgfMTLs");
 })
 
-test("인앱 플레이어용 임베드 URL은 youtube-nocookie 도메인과 재생 옵션을 사용한다", () => {
-  assert.equal(
-    buildYoutubeEmbedUrl("43pbXgfMTLs"),
-    "https://www.youtube-nocookie.com/embed/43pbXgfMTLs?autoplay=1&rel=0&playsinline=1",
-  );
+test("썸네일 URL은 i.ytimg.com hqdefault를 사용한다", () => {
+  assert.equal(buildYoutubeThumbnailUrl("43pbXgfMTLs"), "https://i.ytimg.com/vi/43pbXgfMTLs/hqdefault.jpg");
+  assert.equal(buildYoutubeThumbnailUrl("ImOTydNPBNo"), "https://i.ytimg.com/vi/ImOTydNPBNo/hqdefault.jpg");
 });
 
-test("인앱 플레이어 JSON 응답은 영상 발견·미발견 모두 같은 형식을 유지한다", () => {
-  const found = buildTjYoutubeResult("43pbXgfMTLs", "https://www.youtube.com/results?search_query=x");
+test("ziller 영상 제목에서 채널 접두어·접미어를 떼어내고 실제 곡 제목만 남긴다", () => {
+  assert.equal(cleanZillerVideoTitle("[TJ노래방] 낙엽엔딩 - 장범준 / TJ Karaoke"), "낙엽엔딩 - 장범준");
+  assert.equal(
+    cleanZillerVideoTitle("[TJ노래방] 외로움증폭장치(브래드드럼한판쉬기) - 버스커버스커 / TJ Karaoke"),
+    "외로움증폭장치(브래드드럼한판쉬기) - 버스커버스커",
+  );
+  assert.equal(cleanZillerVideoTitle("  평범한 제목  "), "평범한 제목");
+  assert.equal(cleanZillerVideoTitle("[TJ노래방] / TJ Karaoke"), "[TJ노래방] / TJ Karaoke");
+  assert.equal(cleanZillerVideoTitle(null), null);
+  assert.equal(cleanZillerVideoTitle("   "), null);
+});
+
+test("검색 결과에서 일치하는 영상의 videoId와 제목을 함께 고른다", () => {
+  const data = buildSearchData([
+    { videoId: "43pbXgfMTLs", title: "[TJ노래방] 낙엽엔딩 - 장범준 / TJ Karaoke" },
+  ]);
+  const html = buildHtml(data);
+  assert.deepEqual(findZillerVideo(html, { title: "낙엽 엔딩", artist: "장범준" }), {
+    videoId: "43pbXgfMTLs",
+    title: "[TJ노래방] 낙엽엔딩 - 장범준 / TJ Karaoke",
+  });
+  assert.equal(findZillerVideo(html, { title: "없는노래", artist: "없는가수" }), null);
+  assert.deepEqual(pickZillerVideo([{ videoId: "short", title: "제목" }]), { videoId: "short", title: "제목" });
+  assert.equal(pickZillerVideo([]), null);
+});
+
+test("썸네일 프리뷰 JSON 응답은 영상 발견·미발견 모두 같은 형식을 유지한다", () => {
+  const found = buildTjYoutubeResult("43pbXgfMTLs", "https://www.youtube.com/results?search_query=x", "[TJ노래방] 낙엽엔딩 - 장범준 / TJ Karaoke");
   assert.deepEqual(found, {
     videoId: "43pbXgfMTLs",
     watchUrl: "https://www.youtube.com/watch?v=43pbXgfMTLs",
-    embedUrl: "https://www.youtube-nocookie.com/embed/43pbXgfMTLs?autoplay=1&rel=0&playsinline=1",
+    thumbnailUrl: "https://i.ytimg.com/vi/43pbXgfMTLs/hqdefault.jpg",
+    videoTitle: "낙엽엔딩 - 장범준",
     fallbackUrl: "https://www.youtube.com/results?search_query=x",
   });
-  const missing = buildTjYoutubeResult(null, "https://www.youtube.com/results?search_query=TJ%EB%85%B8%EB%9E%98%EB%B0%A9%2090293");
+  const noTitle = buildTjYoutubeResult("43pbXgfMTLs", "https://www.youtube.com/results?search_query=x");
+  assert.equal(noTitle.videoTitle, null);
+  assert.equal(noTitle.thumbnailUrl, "https://i.ytimg.com/vi/43pbXgfMTLs/hqdefault.jpg");
+  const missing = buildTjYoutubeResult(null, "https://www.youtube.com/results?search_query=TJ%EB%85%B8%EB%9E%98%EB%B0%A9%2090293", "[TJ노래방] 어떤 곡");
   assert.deepEqual(missing, {
     videoId: null,
     watchUrl: "https://www.youtube.com/results?search_query=TJ%EB%85%B8%EB%9E%98%EB%B0%A9%2090293",
-    embedUrl: null,
+    thumbnailUrl: null,
+    videoTitle: null,
     fallbackUrl: "https://www.youtube.com/results?search_query=TJ%EB%85%B8%EB%9E%98%EB%B0%A9%2090293",
   });
 });

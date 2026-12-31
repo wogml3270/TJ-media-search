@@ -1,10 +1,11 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- i.ytimg.com 썸네일은 최적화 프록시 없이 원본 이미지를 그대로 보여준다. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { copyToClipboard } from "@/lib/clipboard";
 import { tjYoutubeJsonUrl } from "@/lib/setlist-copy";
-import { buildYoutubeFallbackUrl, type TjYoutubeResult } from "@/lib/tj-youtube";
+import { buildYoutubeFallbackUrl, buildYoutubeThumbnailUrl, type TjYoutubeResult } from "@/lib/tj-youtube";
 
 interface TjNumberSong {
   tj_number: string;
@@ -20,7 +21,8 @@ type PlayerState =
 /**
  * TJ 번호 pill. 탭하면 번호를 자동으로 복사하지 않고
  * 어두운 노래방에서도 멀리서 보이는 큰 번호(리모컨 모드) 모달을 연다.
- * 모달 안의 'TJ 유튜브'는 앱을 떠나지 않고 같은 모달의 인앱 플레이어(iframe)로 재생한다.
+ * 모달 안의 'TJ 유튜브'는 앱을 떠나지 않고 같은 모달에 썸네일+제목 프리뷰 카드를 띄우고,
+ * 카드를 누르면 새 탭의 YouTube watch?v= 페이지로 연다.
  */
 export function TjNumberBadge({ song }: { song: TjNumberSong }) {
   const [open, setOpen] = useState(false);
@@ -35,7 +37,7 @@ export function TjNumberBadge({ song }: { song: TjNumberSong }) {
     abortRef.current?.abort();
   }, []);
 
-  /** 인앱 플레이어만 닫는다. 플레이어가 push한 히스토리 항목이 있으면 함께 되돌린다. */
+  /** 유튜브 프리뷰 패널만 닫는다. 패널이 push한 히스토리 항목이 있으면 함께 되돌린다. */
   const closePlayer = useCallback(() => {
     abortRef.current?.abort();
     setPlayer(null);
@@ -45,7 +47,7 @@ export function TjNumberBadge({ song }: { song: TjNumberSong }) {
     }
   }, []);
 
-  /** 모달 전체를 닫는다. 인앱 플레이어가 열려 있었으면 히스토리 항목도 정리한다. */
+  /** 모달 전체를 닫는다. 프리뷰 패널이 열려 있었으면 히스토리 항목도 정리한다. */
   const closeModal = useCallback(() => {
     abortRef.current?.abort();
     const hadPlayerEntry = playerHistoryRef.current;
@@ -66,7 +68,7 @@ export function TjNumberBadge({ song }: { song: TjNumberSong }) {
     return () => window.removeEventListener("keydown", handleKey);
   }, [open, player, closePlayer, closeModal]);
 
-  /** 브라우저 뒤로가기(popstate)는 앱을 닫지 않고 인앱 플레이어만 닫는다. */
+  /** 브라우저 뒤로가기(popstate)는 앱을 닫지 않고 프리뷰 패널만 닫는다. */
   useEffect(() => {
     if (!open) return;
     const handlePop = () => {
@@ -92,7 +94,7 @@ export function TjNumberBadge({ song }: { song: TjNumberSong }) {
     setOpen(true);
   }
 
-  /** 앱을 떠나지 않고 같은 모달 안에서 TJ 공식 유튜브 영상을 찾아 인앱 플레이어로 재생한다. */
+  /** 앱을 떠나지 않고 같은 모달 안에서 TJ 공식 유튜브 영상을 찾아 썸네일 프리뷰 카드를 띄운다. */
   async function openPlayer() {
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -109,12 +111,17 @@ export function TjNumberBadge({ song }: { song: TjNumberSong }) {
         throw new Error(body.error ?? "유튜브 영상을 불러오지 못했어요.");
       }
       if (controller.signal.aborted) return;
+      const videoId = typeof body.videoId === "string" ? body.videoId : null;
+      const thumbnailUrl = typeof body.thumbnailUrl === "string"
+        ? body.thumbnailUrl
+        : videoId ? buildYoutubeThumbnailUrl(videoId) : null;
       setPlayer({
         status: "ready",
         result: {
-          videoId: typeof body.videoId === "string" ? body.videoId : null,
+          videoId,
           watchUrl: typeof body.watchUrl === "string" ? body.watchUrl : body.fallbackUrl,
-          embedUrl: typeof body.embedUrl === "string" ? body.embedUrl : null,
+          thumbnailUrl,
+          videoTitle: typeof body.videoTitle === "string" ? body.videoTitle : null,
           fallbackUrl: body.fallbackUrl,
         },
       });
@@ -128,7 +135,11 @@ export function TjNumberBadge({ song }: { song: TjNumberSong }) {
     }
   }
 
-  const searchLink = (url: string, label = "YouTube에서 검색") => <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center justify-center rounded-full border border-white/40 bg-white/10 px-4 text-xs font-bold text-white transition hover:bg-white/20 active:scale-95">{label}</a>;
+  const searchLink = (url: string, label = "YouTube에서 검색") => <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center gap-1 rounded-full border border-white/40 bg-white/10 px-4 text-xs font-bold text-white transition hover:bg-white/20 active:scale-95">{label} <span aria-hidden="true">↗</span></a>;
+
+  const previewTitle = player?.status === "ready"
+    ? (player.result.videoTitle ?? `${song.title} · ${song.artist}`)
+    : null;
 
   return <>
     <button
@@ -147,46 +158,61 @@ export function TjNumberBadge({ song }: { song: TjNumberSong }) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
               TJ {song.tj_number}
             </button>
-            <p className="min-w-0 flex-1 truncate text-xs font-bold text-[#d9bdde]">인앱 유튜브</p>
+            <p className="min-w-0 flex-1 truncate text-xs font-bold text-[#d9bdde]">YouTube 미리보기</p>
             <button type="button" aria-label="모달 닫기" onClick={closeModal} className="flex size-9 shrink-0 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-5" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
             </button>
           </div>
-          <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black/65">
-            {player.status === "loading" && <div role="status" aria-live="polite" className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-xs font-semibold text-white/85">
-              <span className="loading-spinner on-dark" aria-hidden="true" />
-              유튜브 영상을 찾는 중…
-            </div>}
-            {player.status === "ready" && player.result.embedUrl && <iframe
-              src={player.result.embedUrl}
-              title={`${song.title} - ${song.artist} 유튜브 영상`}
-              className="absolute inset-0 size-full border-0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-            />}
-            {player.status === "ready" && !player.result.embedUrl && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-xs leading-relaxed text-white/85">
-              <span className="text-[clamp(1.25rem,5vw,1.75rem)] leading-none" aria-hidden="true">♪</span>
-              <p className="font-bold">TJ 공식 유튜브 영상을 찾지 못했어요.</p>
-              <p className="text-white/70">일본곡 등 ziller 채널에 없는 곡이에요.</p>
-              {searchLink(player.result.fallbackUrl)}
-            </div>}
-            {player.status === "error" && <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-xs leading-relaxed text-white/85">
-              <p className="font-bold">유튜브 영상을 불러오지 못했어요.</p>
-              <p className="break-words text-white/70 [overflow-wrap:anywhere]">{player.message}</p>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <button type="button" onClick={() => void openPlayer()} className="inline-flex min-h-9 items-center justify-center rounded-full bg-white px-4 text-xs font-bold text-[#4a154b] transition active:scale-95">다시 시도</button>
-                {searchLink(player.fallbackUrl)}
-              </div>
-            </div>}
-          </div>
-          <div className="mt-2 flex min-w-0 items-end justify-between gap-2 text-left">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold leading-snug">{song.title}</p>
-              <p className="truncate text-xs text-[#d9bdde]">{song.artist}</p>
+
+          {player.status === "loading" && <div role="status" aria-live="polite" className="grid gap-2">
+            <div className="aspect-video w-full animate-pulse rounded-2xl bg-white/15" aria-hidden="true" />
+            <div className="mx-auto mt-1 h-3.5 w-4/5 animate-pulse rounded-full bg-white/15" aria-hidden="true" />
+            <div className="mx-auto h-2.5 w-2/5 animate-pulse rounded-full bg-white/10" aria-hidden="true" />
+            <span className="sr-only">유튜브 영상을 찾는 중…</span>
+          </div>}
+
+          {player.status === "ready" && player.result.videoId && <a
+            href={player.result.watchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group block overflow-hidden rounded-2xl bg-black/45 text-left shadow-lg ring-1 ring-white/10 transition hover:ring-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.99]"
+          >
+            <div className="relative aspect-video w-full overflow-hidden bg-black/65">
+              {player.result.thumbnailUrl && <img
+                src={player.result.thumbnailUrl}
+                alt=""
+                className="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-[1.04]"
+              />}
+              <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/5 to-black/15" aria-hidden="true" />
+              <span className="absolute left-2 top-2 inline-flex items-center rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white" aria-hidden="true">YouTube</span>
+              <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+                <span className="flex size-[clamp(2.75rem,13vw,3.5rem)] items-center justify-center rounded-full bg-[#ff0000] text-white shadow-[0_6px_20px_rgba(0,0,0,0.45)] ring-4 ring-white/25 transition group-hover:scale-105 group-active:scale-95">
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="ml-0.5 size-[55%]"><path d="M8 5v14l11-7z" /></svg>
+                </span>
+              </span>
             </div>
-            {player.status === "ready" && player.result.videoId && <a href={player.result.watchUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-white/55 underline-offset-2 transition hover:text-white hover:underline">외부 앱에서 열기</a>}
-          </div>
+            <div className="grid gap-1 px-3 pb-3 pt-2.5">
+              <p className="line-clamp-2 break-words text-[clamp(0.82rem,3.4vw,0.95rem)] font-bold leading-snug text-white [overflow-wrap:anywhere]">{previewTitle}</p>
+              <p className="flex items-center gap-1 text-[11px] font-semibold text-[#d9bdde] transition group-hover:text-white">새 탭에서 YouTube로 열기 <span aria-hidden="true">↗</span></p>
+            </div>
+          </a>}
+
+          {player.status === "ready" && !player.result.videoId && <div className="grid justify-items-center gap-2 rounded-2xl bg-black/35 px-4 py-6 text-xs leading-relaxed text-white/85">
+            <span className="flex size-11 items-center justify-center rounded-full bg-white/10 text-[clamp(1.25rem,5vw,1.6rem)] leading-none" aria-hidden="true">♪</span>
+            <p className="text-sm font-bold">TJ 공식 유튜브 영상을 찾지 못했어요.</p>
+            <p className="text-white/70">일본곡 등 ziller 채널에 없는 곡이에요.</p>
+            <div className="mt-1">{searchLink(player.result.fallbackUrl)}</div>
+            <p className="mt-1 max-w-full break-words text-xs text-[#d9bdde] [overflow-wrap:anywhere]">{song.title} · {song.artist}</p>
+          </div>}
+
+          {player.status === "error" && <div role="alert" className="grid justify-items-center gap-2 rounded-2xl bg-black/35 px-4 py-6 text-xs leading-relaxed text-white/85">
+            <p className="text-sm font-bold">유튜브 영상을 불러오지 못했어요.</p>
+            <p className="max-w-full break-words text-white/70 [overflow-wrap:anywhere]">{player.message}</p>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+              <button type="button" onClick={() => void openPlayer()} className="inline-flex min-h-10 items-center justify-center rounded-full bg-white px-4 text-xs font-bold text-[#4a154b] transition active:scale-95">다시 시도</button>
+              {searchLink(player.fallbackUrl)}
+            </div>
+          </div>}
         </> : <>
           <button type="button" autoFocus aria-label="번호 크게 보기 닫기" onClick={closeModal} className="absolute right-2.5 top-2.5 flex size-10 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-5" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
