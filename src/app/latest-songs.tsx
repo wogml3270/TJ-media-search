@@ -388,7 +388,7 @@ export function LatestSongs() {
       {viewMode === "grid" ? <div className="grid min-w-0 gap-[clamp(0.9rem,4vw,1.25rem)]">
         {groups.map((group) => <section key={group.date || "unknown"} className="grid min-w-0 gap-[clamp(0.4rem,1.8vw,0.625rem)]">
           <DateGroupHeader date={group.date} count={group.songs.length} dateActive={date === group.date} onSelectDate={(nextDate) => changeDate(date === nextDate ? null : nextDate)} />
-          <ul className="grid min-w-0 grid-cols-2 gap-[clamp(0.4rem,2.2vw,0.75rem)] sm:grid-cols-3 min-[1024px]:grid-cols-4">
+          <ul className="grid min-w-0 grid-cols-2 gap-[clamp(0.4rem,2.2vw,0.75rem)] sm:grid-cols-3">
             {group.songs.map((song) => <LatestSongGridCard key={song.tj_number} song={song} />)}
           </ul>
         </section>)}

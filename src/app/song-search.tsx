@@ -120,7 +120,7 @@ function SearchGridCard({ song, keyword }: { song: SongPreview; keyword: string 
 function SongList({ songs, keyword, viewMode }: { songs: SongPreview[]; keyword: string; viewMode: ViewMode }) {
   if (songs.length === 0) return <p className="rounded-2xl bg-white p-6 text-center text-stone-500 shadow-sm">일치하는 결과가 없습니다.</p>;
 
-  if (viewMode === "grid") return <ul className="grid min-w-0 grid-cols-2 gap-[clamp(0.4rem,2.2vw,0.75rem)] sm:grid-cols-3 min-[1024px]:grid-cols-4">
+  if (viewMode === "grid") return <ul className="grid min-w-0 grid-cols-2 gap-[clamp(0.4rem,2.2vw,0.75rem)] sm:grid-cols-3">
     {songs.map((song) => <SearchGridCard key={song.tj_number} song={song} keyword={keyword} />)}
   </ul>;
 

@@ -191,7 +191,7 @@ export function MySetlist({ onNavigateView }: { onNavigateView?: (view: "search"
           >{link.label}</a>
         </span>)}에서 찾아보세요.
       </p>
-    </div> : viewMode === "grid" ? <ul className="grid min-w-0 grid-cols-2 gap-[clamp(0.4rem,2.2vw,0.75rem)] sm:grid-cols-3 min-[1024px]:grid-cols-4">
+    </div> : viewMode === "grid" ? <ul className="grid min-w-0 grid-cols-2 gap-[clamp(0.4rem,2.2vw,0.75rem)] sm:grid-cols-3">
       {songs.map((song) => <SetlistGridItem key={song.tj_number} song={song} sung={sungToday.has(song.tj_number)} onRemove={(tjNumber) => void removeSong(tjNumber)} onToggleSung={handleToggleSung} />)}
     </ul> : <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <SortableContext items={songs.map((song) => song.tj_number)} strategy={verticalListSortingStrategy}>
