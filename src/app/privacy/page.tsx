@@ -7,28 +7,28 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const H2 = "text-[clamp(1rem,3.3vw,1.15rem)] font-bold leading-snug text-stone-900";
+const H2 = "break-words text-[clamp(1rem,3.3vw,1.15rem)] font-bold leading-snug text-stone-900";
 const P = "mt-2 break-words text-stone-700 [overflow-wrap:anywhere]";
 const LIST = "mt-2 list-disc space-y-1 pl-5 text-stone-700 marker:text-[#4a154b]";
-const TABLE_WRAP = "mt-3 overflow-x-auto rounded-xl border border-stone-200";
+const TABLE_WRAP = "mt-3 min-w-0 max-w-full overflow-x-auto rounded-xl border border-stone-200";
 const TABLE = "w-full min-w-[36rem] border-collapse text-left text-[13px] leading-relaxed";
 const TH = "whitespace-nowrap border-b border-stone-200 bg-stone-50 px-3 py-2 align-top font-bold text-stone-700";
 const TD = "border-b border-stone-100 px-3 py-2 align-top text-stone-600";
 const NOTE = "mt-2 rounded-xl bg-[#f9f0ff] px-3 py-2.5 text-[13px] leading-relaxed text-stone-600";
 
 export default function PrivacyPage() {
-  return <main className="mx-auto min-h-dvh w-full max-w-3xl px-[clamp(1rem,5vw,2rem)] py-[clamp(1.5rem,7vw,4rem)] text-left">
+  return <main className="mx-auto min-h-dvh w-full min-w-0 max-w-3xl px-[clamp(1rem,5vw,2rem)] py-[clamp(1.5rem,7vw,4rem)] text-left">
     <Link href="/" className="font-bold text-[#4a154b]">← TJ 노래 검색</Link>
-    <article className="mt-6 rounded-2xl bg-white p-[clamp(1rem,4.6vw,2.5rem)] shadow-sm">
+    <article className="mt-6 min-w-0 rounded-2xl bg-white p-[clamp(1rem,4.6vw,2.5rem)] shadow-sm">
       <h1 className="text-[clamp(1.55rem,7vw,2.5rem)] font-bold leading-tight text-stone-900">개인정보처리방침</h1>
       <p className="mt-2 text-[13px] leading-relaxed text-stone-500">시행일: 2026년 8월 6일 · 최종 개정일: 2026년 12월 31일</p>
       <p className="mt-4 break-words text-[clamp(0.86rem,2.4vw,0.95rem)] leading-[1.8] text-stone-700 [overflow-wrap:anywhere]">
         본 개인정보처리방침은 TJ 노래 검색(<span className="break-all">https://tj-media-search.vercel.app</span>, 이하 “서비스”)을 운영하는 재희(박재희)(이하 “운영자”)가 「개인정보 보호법」 등 관련 법령에 따라 이용자의 개인정보를 어떻게 수집·이용·보관·파기하는지 안내하는 문서입니다. 서비스는 개인이 직접 운영하는 무료 프로젝트이며 TJ미디어의 공식 서비스가 아닙니다.
       </p>
 
-      <div className="mt-8 grid gap-9 text-[clamp(0.86rem,2.4vw,0.95rem)] leading-[1.8]">
+      <div className="mt-8 grid min-w-0 grid-cols-1 gap-9 text-[clamp(0.86rem,2.4vw,0.95rem)] leading-[1.8]">
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>1. 수집하는 개인정보 항목 및 수집 방법</h2>
           <p className={P}>서비스는 서비스 제공에 필요한 최소한의 개인정보만 수집합니다.</p>
           <div className={TABLE_WRAP}>
@@ -83,7 +83,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>2. 개인정보의 수집·이용 목적</h2>
           <ul className={LIST}>
             <li>회원 식별 및 Google·Kakao OAuth 로그인 인증</li>
@@ -95,7 +95,7 @@ export default function PrivacyPage() {
           <p className={P}>위 목적 이외의 용도로는 이용하지 않으며, 이용 목적이 변경되는 경우 관련 법령에 따라 필요한 조치를 하고 이 방침을 통해 알립니다.</p>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>3. 개인정보의 보유 및 이용 기간</h2>
           <ul className={LIST}>
             <li><strong className="font-bold text-stone-800">회원 계정 정보 및 계정 셋리스트:</strong> 회원 탈퇴 또는 삭제 요청 시까지 보유하며, 요청을 확인한 뒤 지체 없이 파기합니다.</li>
@@ -109,7 +109,7 @@ export default function PrivacyPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>4. 개인정보의 파기 절차 및 방법</h2>
           <ul className={LIST}>
             <li><strong className="font-bold text-stone-800">파기 절차:</strong> 수집·이용 목적이 달성되거나 보유 기간이 끝나면 지체 없이 파기합니다. 회원 탈퇴 또는 삭제 요청을 받으면 본인 확인 후 해당 계정의 개인정보와 셋리스트를 파기합니다. 법령에 따라 별도 보관해야 하는 정보는 해당 기간 동안 다른 개인정보와 분리해 보관합니다.</li>
@@ -117,7 +117,7 @@ export default function PrivacyPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>5. 개인정보 처리 위탁 및 제3자 제공</h2>
           <p className={P}><strong className="font-bold text-stone-800">제3자 제공:</strong> 운영자는 이용자의 개인정보를 원칙적으로 제3자에게 제공하지 않습니다. 다만 법률에 특별한 규정이 있거나 수사기관이 법령에 따라 요청하는 경우 등 법령에 근거한 경우에만 예외적으로 제공할 수 있습니다.</p>
           <p className={P}><strong className="font-bold text-stone-800">처리 위탁:</strong> 서비스 운영을 위해 아래 사업자에게 개인정보 처리를 위탁하고 있습니다.</p>
@@ -139,7 +139,7 @@ export default function PrivacyPage() {
           <p className={P}>운영자는 위탁 계약 시 개인정보 보호 관련 법령을 준수하도록 관리·감독합니다.</p>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>6. 개인정보의 국외 이전</h2>
           <p className={P}>Supabase, Vercel, Google, Kakao 등 클라우드 서비스의 특성상 인증·호스팅·로그 데이터가 대한민국 밖(미국 등)의 서버에서 처리·저장될 수 있습니다. 국외 이전 현황은 다음과 같습니다.</p>
           <div className={TABLE_WRAP}>
@@ -185,7 +185,7 @@ export default function PrivacyPage() {
           <p className={P}>이용자는 국외 이전을 거부할 수 있으나, 이 경우 Google·Kakao 로그인과 계정 셋리스트 동기화 등 일부 기능을 이용할 수 없습니다. 비로그인 이용자는 계정 개인정보가 저장되지 않지만, 서비스 접속 과정의 호스팅 로그는 위와 같이 처리될 수 있습니다.</p>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>7. 쿠키 및 브라우저 저장소(localStorage) 운영과 거부 방법</h2>
           <ul className={LIST}>
             <li><strong className="font-bold text-stone-800">쿠키:</strong> 로그인 상태 유지(인증 세션)를 위해 Supabase Auth가 발급하는 인증 쿠키를 사용합니다. 이 쿠키는 로그인 기능에 필수적입니다.</li>
@@ -195,7 +195,7 @@ export default function PrivacyPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>8. 개인정보의 안전성 확보 조치</h2>
           <ul className={LIST}>
             <li><strong className="font-bold text-stone-800">전송 구간 암호화:</strong> 모든 서비스 접속과 API 요청은 HTTPS/TLS로 암호화해 전송합니다.</li>
@@ -205,7 +205,7 @@ export default function PrivacyPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>9. 정보주체(이용자)의 권리와 행사 방법</h2>
           <p className={P}>이용자는 언제든지 자신의 개인정보에 대해 열람·정정·삭제·처리정지를 요구하거나 동의를 철회할 수 있습니다.</p>
           <ul className={LIST}>
@@ -216,7 +216,7 @@ export default function PrivacyPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>10. 개인정보 보호 문의처</h2>
           <ul className={LIST}>
             <li>운영자: 재희(박재희)</li>
@@ -231,7 +231,7 @@ export default function PrivacyPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>11. 아동의 개인정보 및 고지 의무</h2>
           <ul className={LIST}>
             <li>서비스는 만 14세 미만 아동을 대상으로 하지 않으며, 아동의 개인정보를 의도적으로 수집하지 않습니다. 만 14세 미만 아동의 개인정보가 수집된 사실이 확인되면 지체 없이 삭제합니다.</li>

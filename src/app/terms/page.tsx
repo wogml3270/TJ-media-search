@@ -7,28 +7,28 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
 };
 
-const H2 = "text-[clamp(1rem,3.3vw,1.15rem)] font-bold leading-snug text-stone-900";
+const H2 = "break-words text-[clamp(1rem,3.3vw,1.15rem)] font-bold leading-snug text-stone-900";
 const P = "mt-2 break-words text-stone-700 [overflow-wrap:anywhere]";
 const LIST = "mt-2 list-disc space-y-1 pl-5 text-stone-700 marker:text-[#4a154b]";
 
 export default function TermsPage() {
-  return <main className="mx-auto min-h-dvh w-full max-w-3xl px-[clamp(1rem,5vw,2rem)] py-[clamp(1.5rem,7vw,4rem)] text-left">
+  return <main className="mx-auto min-h-dvh w-full min-w-0 max-w-3xl px-[clamp(1rem,5vw,2rem)] py-[clamp(1.5rem,7vw,4rem)] text-left">
     <Link href="/" className="font-bold text-[#4a154b]">← TJ 노래 검색</Link>
-    <article className="mt-6 rounded-2xl bg-white p-[clamp(1rem,4.6vw,2.5rem)] shadow-sm">
+    <article className="mt-6 min-w-0 rounded-2xl bg-white p-[clamp(1rem,4.6vw,2.5rem)] shadow-sm">
       <h1 className="text-[clamp(1.55rem,7vw,2.5rem)] font-bold leading-tight text-stone-900">이용약관</h1>
       <p className="mt-2 text-[13px] leading-relaxed text-stone-500">시행일: 2026년 8월 6일 · 최종 개정일: 2026년 12월 31일</p>
       <p className="mt-4 break-words text-[clamp(0.86rem,2.4vw,0.95rem)] leading-[1.8] text-stone-700 [overflow-wrap:anywhere]">
         본 약관은 재희(박재희)(이하 “운영자”)가 제공하는 TJ 노래 검색(<span className="break-all">https://tj-media-search.vercel.app</span>, 이하 “서비스”)의 이용 조건과 절차, 이용자와 운영자의 권리·의무 및 책임 사항을 정합니다.
       </p>
 
-      <div className="mt-8 grid gap-9 text-[clamp(0.86rem,2.4vw,0.95rem)] leading-[1.8]">
+      <div className="mt-8 grid min-w-0 grid-cols-1 gap-9 text-[clamp(0.86rem,2.4vw,0.95rem)] leading-[1.8]">
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>제1조 (목적)</h2>
           <p className={P}>이 약관은 운영자가 제공하는 서비스의 이용에 관하여 운영자와 이용자 간의 권리, 의무 및 책임 사항, 기타 필요한 사항을 규정하는 것을 목적으로 합니다.</p>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>제2조 (용어의 정의)</h2>
           <ul className={LIST}>
             <li>“서비스”란 운영자가 TJ 노래방 반주곡 검색과 개인 셋리스트 관리를 위해 제공하는 웹 애플리케이션 및 관련 기능 일체를 말합니다.</li>
@@ -39,7 +39,7 @@ export default function TermsPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>제3조 (약관의 효력 및 변경)</h2>
           <ul className={LIST}>
             <li>이 약관은 서비스 화면에 게시함으로써 효력이 발생합니다.</li>
@@ -49,7 +49,7 @@ export default function TermsPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>제4조 (서비스의 내용 및 변경·중단)</h2>
           <ul className={LIST}>
             <li>서비스는 TJ 노래방 반주곡을 제목·가수·작사·작곡·곡번호로 검색하는 기능, 이달의 신곡 확인 기능, 개인 셋리스트 기능(리스트·그리드 보기, 정렬, 목록 복사, 오늘 부른 곡 체크), TJ 유튜브 미리보기 및 연결 링크 기능을 제공합니다.</li>
@@ -59,7 +59,7 @@ export default function TermsPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>제5조 (회원가입 및 계정 관리)</h2>
           <ul className={LIST}>
             <li>회원가입은 이용자가 Google 또는 Kakao 계정으로 OAuth 로그인을 선택하고 인증을 완료하는 방법으로 이루어집니다. 별도의 회원가입 절차는 없습니다.</li>
@@ -69,7 +69,7 @@ export default function TermsPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>제6조 (데이터 저장 및 병합)</h2>
           <ul className={LIST}>
             <li>비로그인 상태에서 만든 셋리스트, 오늘 부른 곡 체크, 보기 방식 설정은 이용자 브라우저의 localStorage에만 저장됩니다.</li>
@@ -79,7 +79,7 @@ export default function TermsPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>제7조 (이용자의 의무 및 금지 행위)</h2>
           <p className={P}>이용자는 다음 각 호의 행위를 해서는 안 됩니다.</p>
           <ul className={LIST}>
@@ -92,7 +92,7 @@ export default function TermsPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>제8조 (저작권 및 지식재산권·외부 링크)</h2>
           <ul className={LIST}>
             <li>서비스의 화면 구성, 디자인, 프로그램 등 운영자가 직접 제작한 콘텐츠의 저작권은 운영자에게 있습니다.</li>
@@ -102,7 +102,7 @@ export default function TermsPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>제9조 (면책 및 책임의 제한)</h2>
           <ul className={LIST}>
             <li>서비스가 제공하는 곡 번호, 제목, 가수, 작사·작곡가, 신곡 정보, TJ 유튜브 영상 매칭 정보는 원본 제공처의 사정이나 수집 시점에 따라 실제 정보와 차이가 있거나 누락·오류가 있을 수 있으며, 운영자는 정보의 완전성·정확성을 보증하지 않습니다.</li>
@@ -112,7 +112,7 @@ export default function TermsPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>제10조 (이용 제한 및 계약 해지)</h2>
           <ul className={LIST}>
             <li>운영자는 이용자가 제7조의 의무를 위반하거나 서비스 운영을 방해하는 경우, 사전 통지 없이 해당 이용자의 서비스 이용을 제한하거나 계정 셋리스트를 삭제할 수 있습니다.</li>
@@ -121,7 +121,7 @@ export default function TermsPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>제11조 (준거법 및 관할)</h2>
           <ul className={LIST}>
             <li>이 약관은 대한민국 법령에 따라 규율되고 해석됩니다.</li>
@@ -129,7 +129,7 @@ export default function TermsPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>제12조 (문의처)</h2>
           <ul className={LIST}>
             <li>운영자: 재희(박재희)</li>
@@ -137,7 +137,7 @@ export default function TermsPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className={H2}>부칙</h2>
           <ul className={LIST}>
             <li>이 약관은 2026년 12월 31일부터 시행합니다.</li>
