@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import { readViewMode, type ViewMode, writeViewMode } from "@/lib/view-mode";
+import { DEFAULT_VIEW_MODE, readViewMode, type ViewMode, writeViewMode } from "@/lib/view-mode";
 
 interface ViewModeContextValue {
   viewMode: ViewMode;
@@ -12,7 +12,7 @@ const ViewModeContext = createContext<ViewModeContextValue | null>(null);
 
 /** 리스트·그리드 보기 설정을 세 화면이 공유하고 localStorage에 유지한다. */
 export function ViewModeProvider({ children }: { children: ReactNode }) {
-  const [viewMode, setViewModeState] = useState<ViewMode>("list");
+  const [viewMode, setViewModeState] = useState<ViewMode>(DEFAULT_VIEW_MODE);
 
   useEffect(() => {
     let active = true;

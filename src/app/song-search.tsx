@@ -104,11 +104,11 @@ function highlightText(text: string | null, keyword: string): ReactNode {
 
 /** 그리드 보기에서 쓰는 2열 컴팩트 검색 결과 카드다. */
 function SearchGridCard({ song, keyword }: { song: SongPreview; keyword: string }) {
-  return <li className="result-card card-enter flex min-w-0 flex-col gap-2 rounded-2xl bg-white p-3 text-left shadow-sm">
-    <h3 className="min-w-0 break-words text-[0.95rem] font-bold leading-snug [overflow-wrap:anywhere]">{highlightText(song.title, keyword)}</h3>
-    <p className="min-w-0 break-words text-xs text-stone-600 [overflow-wrap:anywhere]">{highlightText(song.artist, keyword)}</p>
+  return <li className="result-card card-enter flex min-w-0 flex-col gap-[clamp(0.35rem,1.6vw,0.5rem)] rounded-2xl bg-white p-[clamp(0.55rem,2.5vw,0.85rem)] text-left shadow-sm">
+    <h3 className="min-w-0 break-words text-[clamp(0.8rem,3.3vw,0.95rem)] font-bold leading-snug [overflow-wrap:anywhere]">{highlightText(song.title, keyword)}</h3>
+    <p className="min-w-0 break-words text-[clamp(0.64rem,2.6vw,0.75rem)] text-stone-600 [overflow-wrap:anywhere]">{highlightText(song.artist, keyword)}</p>
     {song.badges.length > 0 && <div className="flex min-w-0 flex-wrap gap-1">{song.badges.map((badge) => <span key={badge} className="max-w-full rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold leading-tight text-[#4a154b] [overflow-wrap:anywhere]">{badgeLabel(badge)}</span>)}</div>}
-    <div className="mt-auto flex min-w-0 items-center justify-between gap-1.5 pt-0.5">
+    <div className="mt-auto flex min-w-0 items-center justify-between gap-1 pt-0.5">
       <TjNumberBadge song={song} />
       <SetlistButton song={song} compact />
     </div>
@@ -116,23 +116,23 @@ function SearchGridCard({ song, keyword }: { song: SongPreview; keyword: string 
   </li>;
 }
 
-/** 모바일 카드·데스크톱 표(리스트형)와 2~3열 그리드를 각각 렌더링한다. */
+/** 모바일 카드·데스크톱 표(리스트형)와 2~4열 그리드를 각각 렌더링한다. */
 function SongList({ songs, keyword, viewMode }: { songs: SongPreview[]; keyword: string; viewMode: ViewMode }) {
   if (songs.length === 0) return <p className="rounded-2xl bg-white p-6 text-center text-stone-500 shadow-sm">일치하는 결과가 없습니다.</p>;
 
-  if (viewMode === "grid") return <ul className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+  if (viewMode === "grid") return <ul className="grid min-w-0 grid-cols-2 gap-[clamp(0.4rem,2.2vw,0.75rem)] sm:grid-cols-3 min-[1024px]:grid-cols-4">
     {songs.map((song) => <SearchGridCard key={song.tj_number} song={song} keyword={keyword} />)}
   </ul>;
 
   return <>
-    <ul className="grid min-w-0 gap-2.5 md:hidden">
-      {songs.map((song) => <li key={song.tj_number} className="result-card card-enter grid min-w-0 gap-2.5 rounded-2xl bg-white p-4 text-left shadow-sm">
-        <div className="flex min-w-0 items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 break-words text-[1.05rem] font-bold leading-snug [overflow-wrap:anywhere]">{highlightText(song.title, keyword)}</h3>
+    <ul className="grid min-w-0 gap-[clamp(0.4rem,2vw,0.75rem)] md:hidden">
+      {songs.map((song) => <li key={song.tj_number} className="result-card card-enter grid min-w-0 gap-[clamp(0.45rem,2vw,0.65rem)] rounded-2xl bg-white p-[clamp(0.65rem,3vw,1rem)] text-left shadow-sm">
+        <div className="flex min-w-0 items-start justify-between gap-2">
+          <h3 className="min-w-0 flex-1 break-words text-[clamp(0.9rem,3.8vw,1.05rem)] font-bold leading-snug [overflow-wrap:anywhere]">{highlightText(song.title, keyword)}</h3>
           <TjNumberBadge song={song} />
         </div>
-        <div className="flex min-w-0 items-center justify-between gap-3">
-          <p className="min-w-0 flex-1 break-words text-sm text-stone-600 [overflow-wrap:anywhere]">{highlightText(song.artist, keyword)}</p>
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <p className="min-w-0 flex-1 break-words text-[clamp(0.72rem,3vw,0.875rem)] text-stone-600 [overflow-wrap:anywhere]">{highlightText(song.artist, keyword)}</p>
           <SetlistButton song={song} compact />
         </div>
         {song.badges.length > 0 && <div className="flex min-w-0 flex-wrap gap-1.5">{song.badges.map((badge) => <span key={badge} className="rounded-full bg-purple-100 px-2.5 py-1 text-xs font-bold text-[#4a154b]">{badgeLabel(badge)}</span>)}</div>}
@@ -176,9 +176,9 @@ function SongList({ songs, keyword, viewMode }: { songs: SongPreview[]; keyword:
 /** 검색 결과가 없을 때 보여주는 빈 상태 카드다. */
 function EmptyResults() {
   return <div className="card-enter grid justify-items-center gap-2 rounded-2xl bg-white p-8 text-center shadow-sm">
-    <span className="flex size-12 items-center justify-center rounded-full bg-[#f9f0ff] text-xl text-[#4a154b]" aria-hidden="true">?</span>
+    <span className="flex size-[clamp(2.25rem,9.5vw,3rem)] items-center justify-center rounded-full bg-[#f9f0ff] text-[clamp(1rem,4.4vw,1.25rem)] text-[#4a154b]" aria-hidden="true">?</span>
     <p className="font-bold text-stone-700">일치하는 결과가 없어요.</p>
-    <p className="text-sm text-stone-500">검색 기준을 넓히거나 다른 검색어로 다시 찾아보세요.</p>
+    <p className="text-[clamp(0.72rem,3vw,0.875rem)] text-stone-500">검색 기준을 넓히거나 다른 검색어로 다시 찾아보세요.</p>
   </div>;
 }
 
@@ -300,55 +300,81 @@ export function SongSearch() {
     || form.searchType !== DEFAULT_QUERY.searchType
     || form.searchText !== DEFAULT_QUERY.searchText
     || form.exactMatch !== DEFAULT_QUERY.exactMatch;
-  const advancedActive = form.searchType !== "0" || form.exactMatch;
+  const advancedActive = form.nationType !== "ALL" || form.searchType !== "0" || form.exactMatch;
   const advancedOpen = advancedOpenState ?? advancedActive;
   const showArtistSuggestions = form.searchText.trim() === "" && activeQuery === null && setlistArtists.length > 0;
-  const selectClassName = "min-h-12 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 font-normal outline-none focus:border-[#4a154b] focus:ring-2 focus:ring-purple-100";
+  const selectClassName = "min-h-[clamp(2.2rem,9vw,2.75rem)] w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 text-[clamp(0.78rem,3.2vw,0.875rem)] font-normal outline-none focus:border-[#4a154b] focus:ring-2 focus:ring-purple-100";
 
   /** 원본 폼과 모바일 드로어가 동일한 검색 조건 UI를 공유한다. */
-  const renderSearchFields = (owner: "primary" | "drawer") => <div className="grid min-w-0 gap-3">
-    <div className="grid min-w-0 gap-1.5 text-left text-sm font-bold">
-      <label htmlFor={`search-input-${owner}`}>검색어</label>
-      <input id={`search-input-${owner}`} value={form.searchText} onChange={(event) => updateForm("searchText", event.target.value)} type="search" placeholder="곡 제목, 가수, 작사가 또는 작곡가" maxLength={100} required autoComplete="off" className="min-h-12 w-full min-w-0 rounded-xl border border-stone-300 px-4 text-[clamp(1rem,4vw,1.1rem)] font-normal outline-none focus:border-[#4a154b] focus:ring-2 focus:ring-purple-100" />
-    </div>
-
-    <div className="flex min-w-0 flex-wrap items-center gap-2 text-left">
-      <span id={`nation-label-${owner}`} className="text-sm font-bold">국가</span>
-      <div role="radiogroup" aria-labelledby={`nation-label-${owner}`} className="flex min-w-0 flex-wrap gap-1.5">
-        {NATION_FILTERS.map((filter) => <button key={filter.value} type="button" role="radio" aria-checked={form.nationType === filter.value} onClick={() => updateForm("nationType", filter.value)} className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-bold transition-colors ${form.nationType === filter.value ? "bg-[#4a154b] text-white shadow-sm" : "border border-stone-200 bg-white text-stone-600 hover:bg-[#f9f0ff] hover:text-[#4a154b]"}`}>{filter.label}</button>)}
+  const renderSearchFields = (owner: "primary" | "drawer") => <div className="grid min-w-0 gap-[clamp(0.5rem,2.2vw,0.75rem)]">
+    <div className="grid min-w-0 gap-1 text-left text-[clamp(0.72rem,3vw,0.875rem)] font-bold">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <label htmlFor={`search-input-${owner}`}>검색어</label>
+        {hasResettableState && <button type="button" onClick={handleReset} disabled={loading} aria-label="검색 조건 초기화" className="shrink-0 whitespace-nowrap rounded-full px-1 py-0.5 text-[clamp(0.6rem,2.45vw,0.72rem)] font-semibold leading-none text-stone-400 transition hover:text-[#4a154b] hover:underline disabled:opacity-50">검색 조건 초기화</button>}
+      </div>
+      <div className="relative min-w-0">
+        <input
+          id={`search-input-${owner}`}
+          value={form.searchText}
+          onChange={(event) => updateForm("searchText", event.target.value)}
+          type="search"
+          placeholder="곡 제목, 가수, 작사가 또는 작곡가"
+          maxLength={100}
+          required
+          autoComplete="off"
+          className="min-h-[clamp(2.5rem,10.4vw,2.875rem)] w-full min-w-0 rounded-xl border border-stone-300 bg-white pl-[clamp(0.7rem,3vw,0.95rem)] pr-[clamp(2.6rem,10.6vw,3.15rem)] text-[clamp(0.86rem,3.6vw,1.05rem)] font-normal outline-none focus:border-[#4a154b] focus:ring-2 focus:ring-purple-100"
+        />
+        <span className="absolute inset-y-0 right-[clamp(0.25rem,1.2vw,0.35rem)] flex items-center">
+          <button
+            type="submit"
+            disabled={loading}
+            aria-label="검색"
+            className="flex size-[clamp(2rem,8.4vw,2.35rem)] shrink-0 items-center justify-center rounded-[0.7rem] bg-[#4a154b] text-white shadow-sm transition active:scale-95 disabled:opacity-60"
+          >
+            {loading
+              ? <span className="loading-spinner on-dark" aria-hidden="true" />
+              : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="size-[clamp(1rem,4vw,1.15rem)]" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>}
+          </button>
+        </span>
       </div>
     </div>
 
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <button type="submit" disabled={loading} className="flex min-h-12 min-w-32 flex-1 items-center justify-center gap-2 rounded-full bg-[#4a154b] px-6 font-bold text-white shadow-sm disabled:opacity-60 sm:flex-none sm:px-8">{loading && <span className="loading-spinner on-dark" aria-hidden="true" />}{loading ? "검색 중…" : "검색"}</button>
-      <button type="button" aria-expanded={advancedOpen} aria-controls={`advanced-filters-${owner}`} onClick={() => setAdvancedOpenState(!advancedOpen)} className={`inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-bold transition-colors ${advancedOpen ? "border-[#4a154b]/30 bg-[#f9f0ff] text-[#4a154b]" : "border-stone-200 bg-white text-stone-600 hover:bg-[#f9f0ff] hover:text-[#4a154b]"}`}>
+    <div className="flex min-w-0 justify-start">
+      <button type="button" aria-expanded={advancedOpen} aria-controls={`advanced-filters-${owner}`} onClick={() => setAdvancedOpenState(!advancedOpen)} className={`inline-flex min-h-[clamp(2rem,8.4vw,2.4rem)] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-[clamp(0.55rem,2.4vw,0.9rem)] text-[clamp(0.68rem,2.8vw,0.84rem)] font-bold transition-colors ${advancedOpen || advancedActive ? "border-[#4a154b]/30 bg-[#f9f0ff] text-[#4a154b]" : "border-stone-200 bg-white text-stone-600 hover:bg-[#f9f0ff] hover:text-[#4a154b]"}`}>
         상세 필터
         {advancedActive && <span className="rounded-full bg-[#4a154b] px-2 py-0.5 text-[11px] font-bold leading-none text-white">적용됨</span>}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={`size-4 shrink-0 transition-transform duration-200 ${advancedOpen ? "rotate-180" : ""}`} aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
-      {hasResettableState && <button type="button" onClick={handleReset} disabled={loading} className="mx-auto min-h-10 whitespace-nowrap rounded-3xl px-3 text-sm font-semibold text-stone-400 underline-offset-4 hover:text-[#4a154b] hover:underline disabled:opacity-50 sm:mx-0 sm:min-h-12">검색 조건 초기화</button>}
     </div>
 
-    {advancedOpen && <div id={`advanced-filters-${owner}`} className="grid min-w-0 gap-3 rounded-2xl bg-[#f4ede4]/70 p-3 text-left sm:grid-cols-2 sm:items-end">
-      <label className="grid min-w-0 gap-1.5 text-sm font-bold">검색 기준<select value={form.searchType} onChange={(event) => updateForm("searchType", event.target.value as SearchType)} className={selectClassName}>{SEARCH_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-      <label className="flex min-h-12 min-w-0 items-center gap-2 self-end whitespace-nowrap text-sm"><input checked={form.exactMatch} onChange={(event) => updateForm("exactMatch", event.target.checked)} type="checkbox" className="size-5 shrink-0 accent-[#4a154b]" /> 정확히 일치</label>
+    {advancedOpen && <div id={`advanced-filters-${owner}`} className="grid min-w-0 gap-[clamp(0.5rem,2.2vw,0.75rem)] rounded-2xl bg-[#f4ede4]/70 p-[clamp(0.6rem,2.8vw,0.75rem)] text-left">
+      <div className="flex min-w-0 items-center gap-2">
+        <span id={`nation-label-${owner}`} className="shrink-0 text-[clamp(0.72rem,3vw,0.875rem)] font-bold">국가</span>
+        <div role="radiogroup" aria-labelledby={`nation-label-${owner}`} className="h-scroll -mx-1 min-w-0 flex-1 gap-1.5 px-1 py-0.5">
+          {NATION_FILTERS.map((filter) => <button key={filter.value} type="button" role="radio" aria-checked={form.nationType === filter.value} onClick={() => updateForm("nationType", filter.value)} className={`min-h-[clamp(1.9rem,8vw,2.4rem)] shrink-0 whitespace-nowrap rounded-full px-[clamp(0.6rem,2.6vw,0.9rem)] text-[clamp(0.68rem,2.8vw,0.84rem)] font-bold transition-colors ${form.nationType === filter.value ? "bg-[#4a154b] text-white shadow-sm" : "border border-stone-200 bg-white text-stone-600 hover:bg-[#f9f0ff] hover:text-[#4a154b]"}`}>{filter.label}</button>)}
+        </div>
+      </div>
+      <div className="grid min-w-0 gap-[clamp(0.5rem,2.2vw,0.75rem)] sm:grid-cols-2 sm:items-end">
+        <label className="grid min-w-0 gap-1.5 text-[clamp(0.72rem,3vw,0.875rem)] font-bold">검색 기준<select value={form.searchType} onChange={(event) => updateForm("searchType", event.target.value as SearchType)} className={selectClassName}>{SEARCH_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+        <label className="flex min-h-[clamp(2.2rem,9vw,2.75rem)] min-w-0 items-center gap-2 self-end whitespace-nowrap text-[clamp(0.72rem,3vw,0.875rem)]"><input checked={form.exactMatch} onChange={(event) => updateForm("exactMatch", event.target.checked)} type="checkbox" className="size-5 shrink-0 accent-[#4a154b]" /> 정확히 일치</label>
+      </div>
     </div>}
   </div>;
 
-  return <section className="grid w-full min-w-0 gap-[clamp(1rem,4vw,1.5rem)]">
-    <form ref={searchFormRef} onSubmit={handleSubmit} className="min-w-0 rounded-[clamp(0.9rem,4vw,1.25rem)] border border-white/70 bg-white p-[clamp(1rem,5vw,1.5rem)] shadow-sm md:sticky md:top-2 md:z-30 md:self-start md:bg-white/95 md:shadow-lg md:backdrop-blur-md">
+  return <section className="grid w-full min-w-0 gap-[clamp(0.75rem,3vw,1.25rem)]">
+    <form ref={searchFormRef} onSubmit={handleSubmit} className="min-w-0 rounded-[clamp(0.85rem,3.5vw,1.15rem)] border border-white/70 bg-white p-[clamp(0.75rem,3.5vw,1.25rem)] shadow-sm md:sticky md:top-2 md:z-30 md:self-start md:bg-white/95 md:shadow-lg md:backdrop-blur-md">
       {renderSearchFields("primary")}
     </form>
 
     {showArtistSuggestions && <div className="grid min-w-0 gap-1.5 text-left">
-      <p className="text-xs font-bold tracking-wide text-stone-500">내 셋리스트 가수</p>
-      <div className="flex min-w-0 flex-wrap gap-1.5">
+      <p className="text-[clamp(0.65rem,2.6vw,0.75rem)] font-bold tracking-wide text-stone-500">내 셋리스트 가수</p>
+      <div className="h-scroll -mx-1 gap-1.5 px-1 pb-0.5">
         {setlistArtists.map((artist) => <button
           key={artist}
           type="button"
           onClick={() => handleArtistChip(artist)}
           aria-label={`${artist} 가수의 곡 검색`}
-          className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full border border-purple-200 bg-white px-3 text-sm font-bold text-[#4a154b] shadow-sm transition hover:bg-[#f9f0ff] active:scale-95"
+          className="inline-flex min-h-[clamp(2rem,8.4vw,2.5rem)] max-w-[70vw] shrink-0 items-center gap-1.5 rounded-full border border-purple-200 bg-white px-[clamp(0.65rem,2.8vw,0.9rem)] text-[clamp(0.7rem,2.9vw,0.875rem)] font-bold text-[#4a154b] shadow-sm transition hover:bg-[#f9f0ff] active:scale-95"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="size-3.5 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <span className="min-w-0 truncate">{artist}</span>
@@ -365,27 +391,27 @@ export function SongSearch() {
       </button>
     </div>}
 
-    {loading && <div role="status" aria-live="polite" className="loading-panel flex min-w-0 items-center justify-center gap-3 rounded-2xl bg-white p-[clamp(1rem,5vw,1.5rem)] text-[#4a154b] shadow-sm"><span className="loading-spinner shrink-0" aria-hidden="true" /><span className="min-w-0 break-words font-semibold">TJ 곡 정보를 찾고 있어요</span></div>}
+    {loading && <div role="status" aria-live="polite" className="loading-panel flex min-w-0 items-center justify-center gap-3 rounded-2xl bg-white p-[clamp(0.75rem,3.5vw,1.25rem)] text-[#4a154b] shadow-sm"><span className="loading-spinner shrink-0" aria-hidden="true" /><span className="min-w-0 break-words font-semibold">TJ 곡 정보를 찾고 있어요</span></div>}
     {error && <div role="alert" className="result-enter flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-100 bg-white p-4 text-left text-orange-800 shadow-sm">
       <p className="min-w-0 flex-1 break-words text-sm font-semibold [overflow-wrap:anywhere]">{error}</p>
       <button type="button" onClick={() => void search.refetch()} className="min-h-11 shrink-0 rounded-full bg-[#4a154b] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[#611f69]">다시 시도</button>
     </div>}
-    {result && activeQuery && <div className={`flex min-w-0 items-center gap-2 ${activeQuery.searchType === "0" ? "justify-end" : "justify-between"}`}>
-      {activeQuery.searchType !== "0" && <span className="inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border border-purple-100 bg-[#f9f0ff] px-3 py-1.5 text-sm font-bold text-[#4a154b] tabular-nums">총 {result.parsed}곡</span>}
+    {result && activeQuery && <div className={`flex min-w-0 flex-nowrap items-center gap-2 ${activeQuery.searchType === "0" ? "justify-end" : "justify-between"}`}>
+      {activeQuery.searchType !== "0" && <span className="inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border border-purple-100 bg-[#f9f0ff] px-[clamp(0.5rem,2.4vw,0.75rem)] py-1 text-[clamp(0.65rem,2.8vw,0.85rem)] font-bold text-[#4a154b] tabular-nums">총 {result.parsed}곡</span>}
       <ViewModeToggle />
     </div>}
     {result && activeQuery?.searchType === "0" && (visibleSections.length > 0
-      ? <div key={queryToUrl(activeQuery)} className="result-enter grid min-w-0 gap-[clamp(1.75rem,8vw,3.5rem)]">{visibleSections.map((section) => <section key={section.type} className="grid min-w-0 gap-3">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-          <h2 className="flex min-w-0 flex-wrap items-center gap-2 text-[clamp(1.35rem,5.5vw,2.1rem)] font-bold leading-tight">{section.label}<span className="shrink-0 whitespace-nowrap rounded-full border border-purple-100 bg-[#f9f0ff] px-2.5 py-1 text-xs font-bold text-[#4a154b] tabular-nums">{section.songs.length}곡</span></h2>
-          <button type="button" onClick={() => handleMore(section.type)} className="min-h-10 shrink-0 rounded-full border border-purple-200 bg-white px-4 text-sm font-bold text-[#4a154b] shadow-sm transition hover:bg-[#f9f0ff]">더 보기 →</button>
+      ? <div key={queryToUrl(activeQuery)} className="result-enter grid min-w-0 gap-[clamp(1.25rem,5vw,2.5rem)]">{visibleSections.map((section) => <section key={section.type} className="grid min-w-0 gap-[clamp(0.5rem,2.2vw,0.75rem)]">
+        <div className="flex min-w-0 flex-nowrap items-center justify-between gap-2">
+          <h2 className="flex min-w-0 items-center gap-2 text-[clamp(1.05rem,4.4vw,1.5rem)] font-bold leading-tight whitespace-nowrap">{section.label}<span className="shrink-0 whitespace-nowrap rounded-full border border-purple-100 bg-[#f9f0ff] px-2 py-0.5 text-[clamp(0.62rem,2.6vw,0.75rem)] font-bold text-[#4a154b] tabular-nums">{section.songs.length}곡</span></h2>
+          <button type="button" onClick={() => handleMore(section.type)} className="min-h-[clamp(2rem,8.5vw,2.5rem)] shrink-0 whitespace-nowrap rounded-full border border-purple-200 bg-white px-[clamp(0.6rem,2.6vw,1rem)] text-[clamp(0.68rem,2.8vw,0.875rem)] font-bold text-[#4a154b] shadow-sm transition hover:bg-[#f9f0ff]">더 보기 →</button>
         </div>
         <SongList songs={section.songs} keyword={keyword} viewMode={viewMode} />
       </section>)}</div>
       : <EmptyResults />)}
-    {result && activeQuery && activeQuery.searchType !== "0" && <div key={queryToUrl(activeQuery)} className="result-enter grid min-w-0 gap-4">
+    {result && activeQuery && activeQuery.searchType !== "0" && <div key={queryToUrl(activeQuery)} className="result-enter grid min-w-0 gap-[clamp(0.75rem,3vw,1rem)]">
       <SongList songs={result.songs} keyword={keyword} viewMode={viewMode} />
-      {result.songs.length > 0 && search.hasNextPage && <button type="button" disabled={search.isFetchingNextPage} onClick={() => void search.fetchNextPage()} className="mx-auto flex min-h-12 w-full max-w-sm items-center justify-center gap-2 rounded-full border border-purple-200 bg-white px-5 font-bold text-[#4a154b] shadow-sm transition hover:bg-[#f9f0ff] disabled:opacity-60">{search.isFetchingNextPage ? <><span className="loading-spinner" aria-hidden="true" />검색 결과를 더 불러오는 중…</> : "검색 결과 더 불러오기"}</button>}
+      {result.songs.length > 0 && search.hasNextPage && <button type="button" disabled={search.isFetchingNextPage} onClick={() => void search.fetchNextPage()} className="mx-auto flex min-h-[clamp(2.5rem,10.5vw,2.75rem)] w-full max-w-sm items-center justify-center gap-2 rounded-full border border-purple-200 bg-white px-5 text-[clamp(0.78rem,3.2vw,0.95rem)] font-bold text-[#4a154b] shadow-sm transition hover:bg-[#f9f0ff] disabled:opacity-60">{search.isFetchingNextPage ? <><span className="loading-spinner" aria-hidden="true" />검색 결과를 더 불러오는 중…</> : "검색 결과 더 불러오기"}</button>}
     </div>}
   </section>;
 }

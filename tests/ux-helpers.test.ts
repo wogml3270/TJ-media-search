@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatSetlistCopyText, tjYoutubeUrl } from "../src/lib/setlist-copy";
+import { formatSetlistCopyText, tjYoutubeJsonUrl, tjYoutubeUrl } from "../src/lib/setlist-copy";
 import { clearSungToday, currentKoreaDate, readSungToday, SUNG_TODAY_STORAGE_KEY, toggleSungToday } from "../src/lib/sung-today";
 
 /** 테스트용 메모리 Storage 구현이다. */
@@ -40,6 +40,16 @@ test("TJ 유튜브 링크는 TJ 번호와 곡 정보를 내부 리다이렉트 A
   const withoutSong = new URL(tjYoutubeUrl("90293"), "https://example.com");
   assert.equal(withoutSong.searchParams.has("title"), false);
   assert.equal(withoutSong.searchParams.has("artist"), false);
+});
+
+test("TJ 유튜브 JSON 링크는 format=json을 붙이고 기본 리다이렉트 링크와 구분된다", () => {
+  assert.equal(tjYoutubeJsonUrl("38992"), "/api/tj-youtube?tj=38992&format=json");
+  const withSong = new URL(tjYoutubeJsonUrl(" 38992 ", " 낙엽 엔딩 ", "장범준"), "https://example.com");
+  assert.equal(withSong.pathname, "/api/tj-youtube");
+  assert.equal(withSong.searchParams.get("tj"), "38992");
+  assert.equal(withSong.searchParams.get("title"), "낙엽 엔딩");
+  assert.equal(withSong.searchParams.get("artist"), "장범준");
+  assert.equal(withSong.searchParams.get("format"), "json");
 });
 
 test("한국 시간 기준 오늘 날짜를 계산한다", () => {

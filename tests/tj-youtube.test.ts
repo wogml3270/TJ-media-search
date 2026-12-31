@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildTjYoutubeResult,
+  buildYoutubeEmbedUrl,
   buildYoutubeFallbackUrl,
   buildYoutubeWatchUrl,
   buildZillerSearchUrl,
@@ -131,6 +133,30 @@ test("다른 탭이 선택돼 있어도 검색 탭의 결과를 사용한다", (
 test("ziller 검색 URL과 바로 재생 URL을 만든다", () => {
   assert.equal(buildZillerSearchUrl(" 38992 "), "https://www.youtube.com/user/ziller/search?query=38992");
   assert.equal(buildYoutubeWatchUrl("43pbXgfMTLs"), "https://www.youtube.com/watch?v=43pbXgfMTLs");
+})
+
+test("인앱 플레이어용 임베드 URL은 youtube-nocookie 도메인과 재생 옵션을 사용한다", () => {
+  assert.equal(
+    buildYoutubeEmbedUrl("43pbXgfMTLs"),
+    "https://www.youtube-nocookie.com/embed/43pbXgfMTLs?autoplay=1&rel=0&playsinline=1",
+  );
+});
+
+test("인앱 플레이어 JSON 응답은 영상 발견·미발견 모두 같은 형식을 유지한다", () => {
+  const found = buildTjYoutubeResult("43pbXgfMTLs", "https://www.youtube.com/results?search_query=x");
+  assert.deepEqual(found, {
+    videoId: "43pbXgfMTLs",
+    watchUrl: "https://www.youtube.com/watch?v=43pbXgfMTLs",
+    embedUrl: "https://www.youtube-nocookie.com/embed/43pbXgfMTLs?autoplay=1&rel=0&playsinline=1",
+    fallbackUrl: "https://www.youtube.com/results?search_query=x",
+  });
+  const missing = buildTjYoutubeResult(null, "https://www.youtube.com/results?search_query=TJ%EB%85%B8%EB%9E%98%EB%B0%A9%2090293");
+  assert.deepEqual(missing, {
+    videoId: null,
+    watchUrl: "https://www.youtube.com/results?search_query=TJ%EB%85%B8%EB%9E%98%EB%B0%A9%2090293",
+    embedUrl: null,
+    fallbackUrl: "https://www.youtube.com/results?search_query=TJ%EB%85%B8%EB%9E%98%EB%B0%A9%2090293",
+  });
 });
 
 test("영상이 없을 때 쓰는 폴백 검색 URL은 곡 정보에 맞춰 쿼리를 만든다", () => {

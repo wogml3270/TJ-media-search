@@ -3,6 +3,7 @@
 export const ZILLER_CHANNEL_SEARCH_URL = "https://www.youtube.com/user/ziller/search";
 export const YOUTUBE_WATCH_URL = "https://www.youtube.com/watch";
 export const YOUTUBE_RESULTS_URL = "https://www.youtube.com/results";
+export const YOUTUBE_EMBED_BASE_URL = "https://www.youtube-nocookie.com/embed";
 
 /** ziller 채널 검색 페이지에서 추출한 영상 후보다. */
 export interface ZillerVideoCandidate {
@@ -18,6 +19,32 @@ export function buildZillerSearchUrl(tjNumber: string): string {
 /** videoId로 유튜브 바로 재생 URL을 만든다. */
 export function buildYoutubeWatchUrl(videoId: string): string {
   return `${YOUTUBE_WATCH_URL}?v=${encodeURIComponent(videoId)}`;
+}
+
+/**
+ * videoId로 앱 안(iframe)에서 바로 재생할 유튜브 임베드 URL을 만든다.
+ * youtube-nocookie 도메인은 일반 youtube.com/embed보다 쿠키·호환성 문제가 적다.
+ */
+export function buildYoutubeEmbedUrl(videoId: string): string {
+  return `${YOUTUBE_EMBED_BASE_URL}/${encodeURIComponent(videoId)}?autoplay=1&rel=0&playsinline=1`;
+}
+
+/** 인앱 플레이어(JSON 응답)에 쓰는 응답 본문이다. */
+export interface TjYoutubeResult {
+  videoId: string | null;
+  watchUrl: string;
+  embedUrl: string | null;
+  fallbackUrl: string;
+}
+
+/** 영상을 찾았는지 여부에 따라 인앱 플레이어용 JSON 응답 본문을 만든다. */
+export function buildTjYoutubeResult(videoId: string | null, fallbackUrl: string): TjYoutubeResult {
+  return {
+    videoId,
+    watchUrl: videoId ? buildYoutubeWatchUrl(videoId) : fallbackUrl,
+    embedUrl: videoId ? buildYoutubeEmbedUrl(videoId) : null,
+    fallbackUrl,
+  };
 }
 
 /**

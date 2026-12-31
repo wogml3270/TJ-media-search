@@ -35,6 +35,32 @@ body {
   overflow-x: clip;
 }
 
+/* 좁은 화면에서 칩·필터·액션 바가 여러 줄로 내려가지 않고 한 줄 가로 슬라이드로 유지되게 한다. */
+.h-scroll {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.h-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 body {
   margin: 0;
 }
@@ -45,6 +71,17 @@ select,
 textarea {
   /* font: inherit 단축 속성은 Tailwind의 text-sm·text-xs 같은 font-size 유틸리티까지 덮어쓰므로 글꼴만 상속한다. */
   font-family: inherit;
+}
+
+/* 검색 입력 안의 제출 아이콘과 겹치지 않도록 브라우저 기본 지우기(×) 버튼을 숨긴다. */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="search"]::-ms-clear {
+  display: none;
 }
 
 button:hover:not(:disabled) {

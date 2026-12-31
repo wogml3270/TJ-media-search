@@ -18,7 +18,7 @@ export function ViewModeToggle({ className = "" }: { className?: string }) {
         aria-pressed={active}
         aria-label={option.ariaLabel}
         onClick={() => setViewMode(option.value)}
-        className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-bold leading-none transition-colors sm:px-2.5 sm:text-xs ${active ? "bg-[#4a154b] text-white shadow-sm" : "text-stone-500 hover:text-[#4a154b]"}`}
+        className={`inline-flex min-h-[clamp(1.8rem,7.6vw,2rem)] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-[clamp(0.4rem,1.9vw,0.65rem)] text-[clamp(0.6rem,2.55vw,0.75rem)] font-bold leading-none transition-colors ${active ? "bg-[#4a154b] text-white shadow-sm" : "text-stone-500 hover:text-[#4a154b]"}`}
       >
         {option.value === "list" ? <ListIcon /> : <GridIcon />}
         {option.label}

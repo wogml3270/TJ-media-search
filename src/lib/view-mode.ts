@@ -2,12 +2,17 @@ export type ViewMode = "list" | "grid";
 
 export const VIEW_MODE_STORAGE_KEY = "tj-media-search:view-mode";
 
-/** 저장된 보기 모드를 복원한다. 값이 없거나 손상되면 리스트 보기를 사용한다. */
+/** 저장된 보기 모드가 없을 때 사용하는 기본 보기 모드다. */
+export const DEFAULT_VIEW_MODE: ViewMode = "grid";
+
+/** 저장된 보기 모드를 복원한다. 값이 없거나 손상되면 그리드 보기를 사용한다. */
 export function readViewMode(storage: Pick<Storage, "getItem">): ViewMode {
   try {
-    return storage.getItem(VIEW_MODE_STORAGE_KEY) === "grid" ? "grid" : "list";
+    const stored = storage.getItem(VIEW_MODE_STORAGE_KEY);
+    if (stored === "list" || stored === "grid") return stored;
+    return DEFAULT_VIEW_MODE;
   } catch {
-    return "list";
+    return DEFAULT_VIEW_MODE;
   }
 }
 

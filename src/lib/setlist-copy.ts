@@ -26,3 +26,8 @@ export function tjYoutubeUrl(tjNumber: string, title?: string, artist?: string):
   if (trimmedArtist) params.set("artist", trimmedArtist);
   return `/api/tj-youtube?${params.toString()}`;
 }
+
+/** TJ 번호로 인앱 플레이어용 JSON 응답을 요청하는 내부 API 링크를 만든다. */
+export function tjYoutubeJsonUrl(tjNumber: string, title?: string, artist?: string): string {
+  return `${tjYoutubeUrl(tjNumber, title, artist)}&format=json`;
+}

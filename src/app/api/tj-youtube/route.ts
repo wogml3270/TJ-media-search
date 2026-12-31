@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  buildTjYoutubeResult,
   buildYoutubeFallbackUrl,
   buildYoutubeWatchUrl,
   buildZillerSearchUrl,
@@ -26,22 +27,16 @@ function redirectResponse(location: string, cacheControl: string): NextResponse 
   });
 }
 
-/**
- * TJ 번호로 ziller 유튜브 채널에서 곡 영상을 찾아 바로 재생으로 보낸다.
- * 찾지 못하거나 조회에 실패하면 유튜브 검색 결과 페이지로 폴백한다.
- */
-export async function GET(request: Request) {
-  const searchParams = new URL(request.url).searchParams;
-  const tj = (searchParams.get("tj") ?? "").trim();
-  const title = (searchParams.get("title") ?? "").trim();
-  const artist = (searchParams.get("artist") ?? "").trim();
+/** 인앱 플레이어용 JSON 응답에 캐시 정책 헤더를 붙여 돌려준다. */
+function jsonResponse(videoId: string | null, fallbackUrl: string, cacheControl: string): NextResponse {
+  return NextResponse.json(buildTjYoutubeResult(videoId, fallbackUrl), {
+    status: 200,
+    headers: { "Cache-Control": cacheControl },
+  });
+}
 
-  if (!tj) {
-    return NextResponse.json({ error: "tj 파라미터가 필요합니다." }, { status: 400 });
-  }
-
-  const fallbackUrl = buildYoutubeFallbackUrl(tj, title, artist);
-
+/** TJ 번호로 ziller 채널에서 일치하는 영상의 videoId를 찾는다. 없으면 null. */
+async function findVideoId(tj: string, title: string, artist: string): Promise<string | null> {
   try {
     const response = await fetch(buildZillerSearchUrl(tj), {
       headers: {
@@ -55,12 +50,39 @@ export async function GET(request: Request) {
     });
     if (response.ok) {
       const html = await response.text();
-      const videoId = findZillerVideoId(html, { title, artist });
-      if (videoId) return redirectResponse(buildYoutubeWatchUrl(videoId), SUCCESS_CACHE_CONTROL);
+      return findZillerVideoId(html, { title, artist });
     }
   } catch {
-    // 타임아웃·네트워크 오류·파싱 실패 시 아래 폴백 검색으로 보낸다.
+    // 타임아웃·네트워크 오류·파싱 실패 시 영상을 찾지 못한 것으로 처리한다.
+  }
+  return null;
+}
+
+/**
+ * TJ 번호로 ziller 유튜브 채널에서 곡 영상을 찾는다.
+ * 기본은 영상 바로 재생(또는 검색)으로 302 리다이렉트하고,
+ * format=json이면 앱 안의 인앱 플레이어가 쓸 JSON을 돌려준다.
+ */
+export async function GET(request: Request) {
+  const searchParams = new URL(request.url).searchParams;
+  const tj = (searchParams.get("tj") ?? "").trim();
+  const title = (searchParams.get("title") ?? "").trim();
+  const artist = (searchParams.get("artist") ?? "").trim();
+  const wantsJson = searchParams.get("format") === "json";
+
+  if (!tj) {
+    return NextResponse.json({ error: "tj 파라미터가 필요합니다." }, { status: 400 });
   }
 
+  const fallbackUrl = buildYoutubeFallbackUrl(tj, title, artist);
+  const videoId = await findVideoId(tj, title, artist);
+
+  if (wantsJson) {
+    return videoId
+      ? jsonResponse(videoId, fallbackUrl, SUCCESS_CACHE_CONTROL)
+      : jsonResponse(null, fallbackUrl, FALLBACK_CACHE_CONTROL);
+  }
+
+  if (videoId) return redirectResponse(buildYoutubeWatchUrl(videoId), SUCCESS_CACHE_CONTROL);
   return redirectResponse(fallbackUrl, FALLBACK_CACHE_CONTROL);
 }

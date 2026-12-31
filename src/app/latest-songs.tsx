@@ -96,20 +96,20 @@ function MonthNavigator({ month, currentMonth, onChange }: { month: string; curr
     onChange(candidate > currentMonth ? currentMonth : candidate);
   }
 
-  const selectClassName = "min-h-10 min-w-0 cursor-pointer appearance-none rounded-full bg-transparent py-1 pl-3.5 pr-8 text-sm font-bold tabular-nums text-stone-800 outline-none";
+  const selectClassName = "min-h-[clamp(1.9rem,8vw,2.5rem)] min-w-0 cursor-pointer appearance-none rounded-full bg-transparent py-1 pl-[clamp(0.55rem,2.4vw,0.875rem)] pr-[clamp(1.5rem,6.2vw,2rem)] text-[clamp(0.7rem,2.95vw,0.875rem)] font-bold tabular-nums text-stone-800 outline-none";
   const selectShellClassName = "relative inline-flex min-w-0 items-center rounded-full border border-stone-200 bg-white transition-colors focus-within:border-[#4a154b] focus-within:ring-2 focus-within:ring-purple-100";
 
-  return <div className="flex w-full min-w-0 items-center gap-1.5 rounded-full border border-white/70 bg-white/85 p-1.5 shadow-sm backdrop-blur">
-    <button type="button" aria-label="이전 달" onClick={() => onChange(previousMonth)} className="flex size-10 shrink-0 items-center justify-center rounded-full text-[#4a154b] transition-colors hover:bg-[#f9f0ff] active:scale-95">
+  return <div className="flex w-full min-w-0 flex-nowrap items-center gap-1 rounded-full border border-white/70 bg-white/85 p-[clamp(0.2rem,1.1vw,0.375rem)] shadow-sm backdrop-blur">
+    <button type="button" aria-label="이전 달" onClick={() => onChange(previousMonth)} className="flex size-[clamp(2rem,8.6vw,2.5rem)] shrink-0 items-center justify-center rounded-full text-[#4a154b] transition-colors hover:bg-[#f9f0ff] active:scale-95">
       <Chevron direction="left" />
     </button>
-    <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5">
+    <div className="flex min-w-0 flex-1 flex-nowrap items-center justify-center gap-[clamp(0.25rem,1.4vw,0.375rem)]">
       <label className={selectShellClassName}>
         <span className="sr-only">연도 선택</span>
         <select value={selectedYear} onChange={(event) => handleYearChange(Number(event.target.value))} className={selectClassName}>
           {yearOptions.map((year) => <option key={year} value={year}>{year}년</option>)}
         </select>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-2.5 size-4 text-stone-400" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-[clamp(0.4rem,1.8vw,0.625rem)] size-4 text-stone-400" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </label>
       <label className={selectShellClassName}>
         <span className="sr-only">월 선택</span>
@@ -119,10 +119,10 @@ function MonthNavigator({ month, currentMonth, onChange }: { month: string; curr
             return <option key={value} value={value} disabled={candidate > currentMonth}>{Number(value)}월</option>;
           })}
         </select>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-2.5 size-4 text-stone-400" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-[clamp(0.4rem,1.8vw,0.625rem)] size-4 text-stone-400" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </label>
     </div>
-    <button type="button" aria-label="다음 달" disabled={!canGoNext} onClick={() => onChange(nextMonth)} className="flex size-10 shrink-0 items-center justify-center rounded-full text-[#4a154b] transition-colors hover:bg-[#f9f0ff] active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent">
+    <button type="button" aria-label="다음 달" disabled={!canGoNext} onClick={() => onChange(nextMonth)} className="flex size-[clamp(2rem,8.6vw,2.5rem)] shrink-0 items-center justify-center rounded-full text-[#4a154b] transition-colors hover:bg-[#f9f0ff] active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent">
       <Chevron direction="right" />
     </button>
   </div>;
@@ -131,7 +131,7 @@ function MonthNavigator({ month, currentMonth, onChange }: { month: string; curr
 /** 로딩 중 진행률 트랙과 현재 불러온 곡 수를 보여준다. */
 function LatestProgress({ loaded, total }: { loaded: number; total: number }) {
   const percent = progressPercent(loaded, total);
-  return <div role="status" aria-live="polite" className="grid min-w-0 gap-2 rounded-2xl border border-purple-100/80 bg-white/90 p-4 shadow-sm">
+  return <div role="status" aria-live="polite" className="grid min-w-0 gap-2 rounded-2xl border border-purple-100/80 bg-white/90 p-[clamp(0.65rem,3vw,1rem)] shadow-sm">
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
       <span className="flex min-w-0 items-center gap-2 font-semibold text-[#4a154b]"><span className="loading-spinner" aria-hidden="true" />신곡을 불러오는 중…</span>
       <span className="shrink-0 font-bold tabular-nums text-stone-600">{total > 0 ? `${loaded} / ${total}곡` : "잠시만요"}</span>
@@ -175,13 +175,13 @@ function LatestSkeleton() {
 
 /** 모바일 곡 카드다. 제목·가수·TJ 번호(탭하면 크게 보기)·담기를 전면에 두고 크레딧은 접어 둔다. */
 function LatestSongCard({ song }: { song: LatestSong }) {
-  return <li className="result-card card-enter grid min-w-0 gap-2.5 rounded-2xl bg-white p-4 shadow-sm">
-    <div className="flex min-w-0 items-start justify-between gap-3">
-      <h4 className="min-w-0 flex-1 break-words text-[1.05rem] font-bold leading-snug [overflow-wrap:anywhere]">{song.title}</h4>
+  return <li className="result-card card-enter grid min-w-0 gap-[clamp(0.45rem,2vw,0.65rem)] rounded-2xl bg-white p-[clamp(0.65rem,3vw,1rem)] shadow-sm">
+    <div className="flex min-w-0 items-start justify-between gap-2">
+      <h4 className="min-w-0 flex-1 break-words text-[clamp(0.9rem,3.8vw,1.05rem)] font-bold leading-snug [overflow-wrap:anywhere]">{song.title}</h4>
       <TjNumberBadge song={song} />
     </div>
-    <div className="flex min-w-0 items-center justify-between gap-3">
-      <p className="min-w-0 flex-1 break-words text-sm text-stone-600 [overflow-wrap:anywhere]">{song.artist}</p>
+    <div className="flex min-w-0 items-center justify-between gap-2">
+      <p className="min-w-0 flex-1 break-words text-[clamp(0.72rem,3vw,0.875rem)] text-stone-600 [overflow-wrap:anywhere]">{song.artist}</p>
       <SetlistButton song={song} compact />
     </div>
     {song.badges.length > 0 && <div className="flex min-w-0 flex-wrap gap-1.5">{song.badges.map((badge) => <span key={badge} className="rounded-full bg-purple-100 px-2.5 py-1 text-xs font-bold text-[#4a154b]">{badgeLabel(badge)}</span>)}</div>}
@@ -191,11 +191,11 @@ function LatestSongCard({ song }: { song: LatestSong }) {
 
 /** 그리드 보기에서 쓰는 2열 컴팩트 신곡 카드다. */
 function LatestSongGridCard({ song }: { song: LatestSong }) {
-  return <li className="result-card card-enter flex min-w-0 flex-col gap-2 rounded-2xl bg-white p-3 shadow-sm">
-    <h4 className="min-w-0 break-words text-[0.95rem] font-bold leading-snug [overflow-wrap:anywhere]">{song.title}</h4>
-    <p className="min-w-0 break-words text-xs text-stone-600 [overflow-wrap:anywhere]">{song.artist}</p>
+  return <li className="result-card card-enter flex min-w-0 flex-col gap-[clamp(0.35rem,1.6vw,0.5rem)] rounded-2xl bg-white p-[clamp(0.55rem,2.5vw,0.85rem)] shadow-sm">
+    <h4 className="min-w-0 break-words text-[clamp(0.8rem,3.3vw,0.95rem)] font-bold leading-snug [overflow-wrap:anywhere]">{song.title}</h4>
+    <p className="min-w-0 break-words text-[clamp(0.64rem,2.6vw,0.75rem)] text-stone-600 [overflow-wrap:anywhere]">{song.artist}</p>
     {song.badges.length > 0 && <div className="flex min-w-0 flex-wrap gap-1">{song.badges.map((badge) => <span key={badge} className="max-w-full rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold leading-tight text-[#4a154b] [overflow-wrap:anywhere]">{badgeLabel(badge)}</span>)}</div>}
-    <div className="mt-auto flex min-w-0 items-center justify-between gap-1.5 pt-0.5">
+    <div className="mt-auto flex min-w-0 items-center justify-between gap-1 pt-0.5">
       <TjNumberBadge song={song} />
       <SetlistButton song={song} compact />
     </div>
@@ -210,7 +210,7 @@ function DateFilterButton({ date, active, onSelect }: { date: string; active: bo
     onClick={onSelect}
     aria-pressed={active}
     aria-label={active ? `${date} 날짜 필터 해제` : `${date} 등록 곡만 보기`}
-    className={`inline-flex min-h-8 max-w-full shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums shadow-sm transition-colors ${active ? "bg-[#4a154b] text-white" : "bg-white text-[#4a154b] hover:bg-[#f9f0ff]"}`}
+    className={`inline-flex min-h-[clamp(1.8rem,7.6vw,2rem)] max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-[clamp(0.5rem,2.2vw,0.625rem)] py-1 text-[clamp(0.62rem,2.6vw,0.75rem)] font-bold tabular-nums shadow-sm transition-colors ${active ? "bg-[#4a154b] text-white" : "bg-white text-[#4a154b] hover:bg-[#f9f0ff]"}`}
   >
     <CalendarIcon />{date}
   </button>;
@@ -230,10 +230,10 @@ function DateGroupHeader({ date, count, dateActive, onSelectDate }: { date: stri
 
 /** 데이터가 없을 때의 빈 상태 카드다. */
 function EmptyState({ monthLabel, nationLabel }: { monthLabel: string; nationLabel: string }) {
-  return <div className="card-enter grid justify-items-center gap-2 rounded-2xl bg-white p-8 text-center shadow-sm">
-    <span className="flex size-12 items-center justify-center rounded-full bg-[#f9f0ff] text-xl text-[#4a154b]" aria-hidden="true">♪</span>
+  return <div className="card-enter grid justify-items-center gap-2 rounded-2xl bg-white p-[clamp(1.1rem,5.5vw,2rem)] text-center shadow-sm">
+    <span className="flex size-[clamp(2.25rem,9.5vw,3rem)] items-center justify-center rounded-full bg-[#f9f0ff] text-[clamp(1rem,4.4vw,1.25rem)] text-[#4a154b]" aria-hidden="true">♪</span>
     <p className="break-words font-bold text-stone-700">{monthLabel}에는 아직 등록된 신곡이 없어요.</p>
-    <p className="break-words text-sm text-stone-500">
+    <p className="break-words text-[clamp(0.72rem,3vw,0.875rem)] text-stone-500">
       {nationLabel === "전체" ? "다른 달을 선택하거나, 최신곡 동기화가 실행되면 이곳에 자동으로 표시됩니다." : `‘전체’로 바꾸면 이 달의 신곡을 모두 볼 수 있어요. 신곡 국가 정보가 입력되지 않은 곡은 국내곡으로 분류될 수 있습니다.`}
     </p>
   </div>;
@@ -241,7 +241,7 @@ function EmptyState({ monthLabel, nationLabel }: { monthLabel: string; nationLab
 
 /** 조회 실패 시 재시도 버튼과 함께 보여주는 오류 카드다. */
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return <div role="alert" className="card-enter grid justify-items-center gap-3 rounded-2xl bg-white p-6 text-center shadow-sm">
+  return <div role="alert" className="card-enter grid justify-items-center gap-3 rounded-2xl bg-white p-[clamp(0.9rem,4.5vw,1.5rem)] text-center shadow-sm">
     <span className="flex size-12 items-center justify-center rounded-full bg-orange-50 text-lg font-bold text-[#cc4117]" aria-hidden="true">!</span>
     <div className="grid min-w-0 gap-1">
       <p className="font-bold text-stone-800">신곡을 불러오지 못했어요</p>
@@ -348,27 +348,27 @@ export function LatestSongs() {
   const nationLabel = NATION_FILTERS.find((filter) => filter.value === nation)?.label ?? "전체";
   const errorMessage = latest.error instanceof Error ? latest.error.message : "최신곡을 불러오지 못했습니다.";
 
-  return <section className="grid min-w-0 gap-4 pb-16 text-left md:pb-4">
-    <header className="grid min-w-0 gap-3">
-      <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-3 gap-y-2">
+  return <section className="grid min-w-0 gap-[clamp(0.75rem,3vw,1rem)] pb-16 text-left md:pb-4">
+    <header className="grid min-w-0 gap-[clamp(0.5rem,2.2vw,0.75rem)]">
+      <div className="flex min-w-0 flex-nowrap items-end justify-between gap-x-2 gap-y-1">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#4a154b] tabular-nums">{monthLabel}</p>
-          <h2 className="mt-1 text-[clamp(1.5rem,7vw,2.25rem)] font-bold leading-tight">월별 최신곡</h2>
+          <p className="text-[clamp(0.7rem,2.8vw,0.85rem)] font-semibold text-[#4a154b] tabular-nums">{monthLabel}</p>
+          <h2 className="mt-0.5 text-[clamp(1.2rem,5.2vw,1.75rem)] font-bold leading-tight whitespace-nowrap">월별 최신곡</h2>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {firstPage && <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-purple-100 bg-[#f9f0ff] px-3 py-1.5 text-sm font-bold text-[#4a154b] tabular-nums">총 {total}곡</span>}
+        <div className="flex min-w-0 shrink-0 flex-nowrap items-center gap-1.5">
+          {firstPage && <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-purple-100 bg-[#f9f0ff] px-[clamp(0.5rem,2.4vw,0.75rem)] py-1 text-[clamp(0.65rem,2.8vw,0.8rem)] font-bold text-[#4a154b] tabular-nums">총 {total}곡</span>}
           <ViewModeToggle />
         </div>
       </div>
       <MonthNavigator month={month} currentMonth={currentMonth} onChange={navigate} />
-      <div role="radiogroup" aria-label="국가 필터" className="flex min-w-0 flex-wrap gap-1.5">
+      <div role="radiogroup" aria-label="국가 필터" className="h-scroll -mx-1 gap-1.5 px-1 py-0.5">
         {NATION_FILTERS.map((filter) => <button
           key={filter.value}
           type="button"
           role="radio"
           aria-checked={nation === filter.value}
           onClick={() => changeNation(filter.value)}
-          className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-bold transition-colors ${nation === filter.value ? "bg-[#4a154b] text-white shadow-sm" : "border border-white/70 bg-white/80 text-stone-600 hover:bg-white hover:text-[#4a154b]"}`}
+          className={`min-h-[clamp(2rem,8.4vw,2.5rem)] shrink-0 whitespace-nowrap rounded-full px-[clamp(0.65rem,2.9vw,1rem)] text-[clamp(0.7rem,2.9vw,0.875rem)] font-bold transition-colors ${nation === filter.value ? "bg-[#4a154b] text-white shadow-sm" : "border border-white/70 bg-white/80 text-stone-600 hover:bg-white hover:text-[#4a154b]"}`}
         >{filter.label}</button>)}
       </div>
       {date && <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -385,18 +385,18 @@ export function LatestSongs() {
       <LatestProgress loaded={0} total={0} />
       <LatestSkeleton />
     </> : latest.isError && !latest.data ? <ErrorState message={errorMessage} onRetry={() => void latest.refetch()} /> : firstPage && total === 0 ? <EmptyState monthLabel={monthLabel} nationLabel={nationLabel} /> : latest.data ? <>
-      {viewMode === "grid" ? <div className="grid min-w-0 gap-5">
-        {groups.map((group) => <section key={group.date || "unknown"} className="grid min-w-0 gap-2.5">
+      {viewMode === "grid" ? <div className="grid min-w-0 gap-[clamp(0.9rem,4vw,1.25rem)]">
+        {groups.map((group) => <section key={group.date || "unknown"} className="grid min-w-0 gap-[clamp(0.4rem,1.8vw,0.625rem)]">
           <DateGroupHeader date={group.date} count={group.songs.length} dateActive={date === group.date} onSelectDate={(nextDate) => changeDate(date === nextDate ? null : nextDate)} />
-          <ul className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+          <ul className="grid min-w-0 grid-cols-2 gap-[clamp(0.4rem,2.2vw,0.75rem)] sm:grid-cols-3 min-[1024px]:grid-cols-4">
             {group.songs.map((song) => <LatestSongGridCard key={song.tj_number} song={song} />)}
           </ul>
         </section>)}
       </div> : <>
-        <div className="grid min-w-0 gap-5 md:hidden">
-          {groups.map((group) => <section key={group.date || "unknown"} className="grid min-w-0 gap-2.5">
+        <div className="grid min-w-0 gap-[clamp(0.9rem,4vw,1.25rem)] md:hidden">
+          {groups.map((group) => <section key={group.date || "unknown"} className="grid min-w-0 gap-[clamp(0.4rem,1.8vw,0.625rem)]">
             <DateGroupHeader date={group.date} count={group.songs.length} dateActive={date === group.date} onSelectDate={(nextDate) => changeDate(date === nextDate ? null : nextDate)} />
-            <ul className="grid min-w-0 gap-2.5">
+            <ul className="grid min-w-0 gap-[clamp(0.4rem,2vw,0.75rem)]">
               {group.songs.map((song) => <LatestSongCard key={song.tj_number} song={song} />)}
             </ul>
           </section>)}
@@ -453,7 +453,7 @@ export function LatestSongs() {
 
       {hasNextPage && !isFetchNextPageError && <>
         <div ref={sentinelRef} aria-hidden="true" className="h-px w-full" />
-        <button type="button" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage} className="mx-auto flex min-h-12 w-full max-w-sm items-center justify-center gap-2 rounded-full border border-purple-200 bg-white px-5 font-bold text-[#4a154b] shadow-sm transition hover:bg-[#f9f0ff] disabled:opacity-60">
+        <button type="button" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage} className="mx-auto flex min-h-[clamp(2.5rem,10.5vw,2.75rem)] w-full max-w-sm items-center justify-center gap-2 rounded-full border border-purple-200 bg-white px-5 text-[clamp(0.78rem,3.2vw,0.95rem)] font-bold text-[#4a154b] shadow-sm transition hover:bg-[#f9f0ff] disabled:opacity-60">
           {isFetchingNextPage ? <><span className="loading-spinner" aria-hidden="true" />불러오는 중…</> : `더 불러오기 · 남은 ${remaining}곡`}
         </button>
       </>}
@@ -464,7 +464,7 @@ export function LatestSongs() {
       </p>}
     </> : null}
 
-    <button type="button" aria-label="맨 위로" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className={`fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#4a154b] px-4 text-sm font-bold text-white shadow-lg transition-all duration-300 hover:bg-[#611f69] ${showScrollTop ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}>
+    <button type="button" aria-label="맨 위로" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className={`fixed right-[clamp(0.65rem,2.6vw,1rem)] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 inline-flex min-h-[clamp(2.25rem,9.5vw,2.75rem)] items-center gap-1.5 rounded-full bg-[#4a154b] px-[clamp(0.75rem,3.2vw,1rem)] text-[clamp(0.72rem,3vw,0.875rem)] font-bold text-white shadow-lg transition-all duration-300 hover:bg-[#611f69] ${showScrollTop ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}>
       <span aria-hidden="true" className="text-base leading-none">↑</span>맨 위로
     </button>
   </section>;
