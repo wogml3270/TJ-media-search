@@ -13,7 +13,7 @@ const YOUTUBE_FETCH_TIMEOUT_MS = 5_000;
 const DESKTOP_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const SUCCESS_CACHE_CONTROL = "public, s-maxage=86400, stale-while-revalidate=604800";
-const FALLBACK_CACHE_CONTROL = "public, s-maxage=300, stale-while-revalidate=3600";
+const FALLBACK_CACHE_CONTROL = "no-store";
 
 /** 302 리다이렉트 응답에 캐시 정책 헤더를 붙여 돌려준다. */
 function redirectResponse(location: string, cacheControl: string): NextResponse {
