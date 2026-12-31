@@ -5,11 +5,13 @@ import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef
 import { badgeLabel, formatCredit, NATION_FILTERS } from "@/lib/format-song";
 import { topSetlistArtists } from "@/lib/setlist-artists";
 import type { ViewMode } from "@/lib/view-mode";
+import { ScrollToTopButton } from "./scroll-to-top-button";
 import { SetlistButton } from "./setlist-button";
 import { useSetlist } from "./setlist-provider";
 import { SongCreditDetails } from "./song-credit-details";
 import { TjNumberBadge } from "./tj-number-badge";
 import { ViewModeToggle } from "./view-mode-toggle";
+import { useSongCardModal } from "./use-song-card";
 import { useViewMode } from "./view-mode-provider";
 
 type NationType = "ALL" | "KOR" | "ENG" | "JPN";
@@ -104,14 +106,32 @@ function highlightText(text: string | null, keyword: string): ReactNode {
 
 /** 그리드 보기에서 쓰는 2열 컴팩트 검색 결과 카드다. */
 function SearchGridCard({ song, keyword }: { song: SongPreview; keyword: string }) {
-  return <li className="result-card card-enter flex min-w-0 flex-col gap-[clamp(0.35rem,1.6vw,0.5rem)] rounded-2xl bg-white p-[clamp(0.55rem,2.5vw,0.85rem)] text-left shadow-sm">
+  const { open, setOpen, cardProps } = useSongCardModal();
+  return <li {...cardProps} className="result-card card-enter flex min-w-0 cursor-pointer flex-col gap-[clamp(0.35rem,1.6vw,0.5rem)] rounded-2xl bg-white p-[clamp(0.55rem,2.5vw,0.85rem)] text-left shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4a154b]">
     <h3 className="min-w-0 break-words text-[clamp(0.8rem,3.3vw,0.95rem)] font-bold leading-snug [overflow-wrap:anywhere]">{highlightText(song.title, keyword)}</h3>
     <p className="min-w-0 break-words text-[clamp(0.64rem,2.6vw,0.75rem)] text-stone-600 [overflow-wrap:anywhere]">{highlightText(song.artist, keyword)}</p>
     {song.badges.length > 0 && <div className="flex min-w-0 flex-wrap gap-1">{song.badges.map((badge) => <span key={badge} className="max-w-full rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold leading-tight text-[#4a154b] [overflow-wrap:anywhere]">{badgeLabel(badge)}</span>)}</div>}
     <div className="mt-auto flex min-w-0 items-center justify-between gap-1 pt-0.5">
-      <TjNumberBadge song={song} />
+      <TjNumberBadge song={song} open={open} onOpenChange={setOpen} />
       <SetlistButton song={song} compact />
     </div>
+    <SongCreditDetails lyricist={song.lyricist} composer={song.composer} renderCredit={(credit) => highlightText(credit, keyword)} />
+  </li>;
+}
+
+/** 모바일 리스트 보기에서 쓰는 검색 결과 카드다. 카드 아무 곳이나 누르면 TJ 번호 모달이 열린다. */
+function SearchListCard({ song, keyword }: { song: SongPreview; keyword: string }) {
+  const { open, setOpen, cardProps } = useSongCardModal();
+  return <li {...cardProps} className="result-card card-enter grid min-w-0 cursor-pointer gap-[clamp(0.45rem,2vw,0.65rem)] rounded-2xl bg-white p-[clamp(0.65rem,3vw,1rem)] text-left shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4a154b]">
+    <div className="flex min-w-0 items-start justify-between gap-2">
+      <h3 className="min-w-0 flex-1 break-words text-[clamp(0.9rem,3.8vw,1.05rem)] font-bold leading-snug [overflow-wrap:anywhere]">{highlightText(song.title, keyword)}</h3>
+      <TjNumberBadge song={song} open={open} onOpenChange={setOpen} />
+    </div>
+    <div className="flex min-w-0 items-center justify-between gap-2">
+      <p className="min-w-0 flex-1 break-words text-[clamp(0.72rem,3vw,0.875rem)] text-stone-600 [overflow-wrap:anywhere]">{highlightText(song.artist, keyword)}</p>
+      <SetlistButton song={song} compact />
+    </div>
+    {song.badges.length > 0 && <div className="flex min-w-0 flex-wrap gap-1.5">{song.badges.map((badge) => <span key={badge} className="rounded-full bg-purple-100 px-2.5 py-1 text-xs font-bold text-[#4a154b]">{badgeLabel(badge)}</span>)}</div>}
     <SongCreditDetails lyricist={song.lyricist} composer={song.composer} renderCredit={(credit) => highlightText(credit, keyword)} />
   </li>;
 }
@@ -126,18 +146,7 @@ function SongList({ songs, keyword, viewMode }: { songs: SongPreview[]; keyword:
 
   return <>
     <ul className="grid min-w-0 gap-[clamp(0.4rem,2vw,0.75rem)] md:hidden">
-      {songs.map((song) => <li key={song.tj_number} className="result-card card-enter grid min-w-0 gap-[clamp(0.45rem,2vw,0.65rem)] rounded-2xl bg-white p-[clamp(0.65rem,3vw,1rem)] text-left shadow-sm">
-        <div className="flex min-w-0 items-start justify-between gap-2">
-          <h3 className="min-w-0 flex-1 break-words text-[clamp(0.9rem,3.8vw,1.05rem)] font-bold leading-snug [overflow-wrap:anywhere]">{highlightText(song.title, keyword)}</h3>
-          <TjNumberBadge song={song} />
-        </div>
-        <div className="flex min-w-0 items-center justify-between gap-2">
-          <p className="min-w-0 flex-1 break-words text-[clamp(0.72rem,3vw,0.875rem)] text-stone-600 [overflow-wrap:anywhere]">{highlightText(song.artist, keyword)}</p>
-          <SetlistButton song={song} compact />
-        </div>
-        {song.badges.length > 0 && <div className="flex min-w-0 flex-wrap gap-1.5">{song.badges.map((badge) => <span key={badge} className="rounded-full bg-purple-100 px-2.5 py-1 text-xs font-bold text-[#4a154b]">{badgeLabel(badge)}</span>)}</div>}
-        <SongCreditDetails lyricist={song.lyricist} composer={song.composer} renderCredit={(credit) => highlightText(credit, keyword)} />
-      </li>)}
+      {songs.map((song) => <SearchListCard key={song.tj_number} song={song} keyword={keyword} />)}
     </ul>
     <div className="hidden min-w-0 overflow-clip rounded-2xl bg-white shadow-sm md:block">
       <table className="w-full table-auto text-left text-sm">
@@ -413,5 +422,6 @@ export function SongSearch() {
       <SongList songs={result.songs} keyword={keyword} viewMode={viewMode} />
       {result.songs.length > 0 && search.hasNextPage && <button type="button" disabled={search.isFetchingNextPage} onClick={() => void search.fetchNextPage()} className="mx-auto flex min-h-[clamp(2.5rem,10.5vw,2.75rem)] w-full max-w-sm items-center justify-center gap-2 rounded-full border border-purple-200 bg-white px-5 text-[clamp(0.78rem,3.2vw,0.95rem)] font-bold text-[#4a154b] shadow-sm transition hover:bg-[#f9f0ff] disabled:opacity-60">{search.isFetchingNextPage ? <><span className="loading-spinner" aria-hidden="true" />검색 결과를 더 불러오는 중…</> : "검색 결과 더 불러오기"}</button>}
     </div>}
+    <ScrollToTopButton />
   </section>;
 }

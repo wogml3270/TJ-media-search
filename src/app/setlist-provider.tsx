@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { clearLocalSetlist, readLocalSetlist, type SetlistSong, toSetlistSong, writeLocalSetlist } from "@/lib/setlist-storage";
 import { useAuth } from "./auth-provider";
@@ -16,12 +16,37 @@ interface SetlistContextValue {
 
 const SetlistContext = createContext<SetlistContextValue | null>(null);
 
+type SetlistToastKind = "added" | "error";
+
+interface SetlistToast {
+  id: number;
+  kind: SetlistToastKind;
+  title?: string;
+}
+
+const TOAST_DURATION_MS = 2000;
+
 /** 로그인 여부에 따라 localStorage 또는 Supabase RLS 테이블을 사용하는 셋리스트 Provider다. */
 export function SetlistProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [songs, setSongs] = useState<SetlistSong[]>([]);
   const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState<SetlistToast | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastIdRef = useRef(0);
+
+  useEffect(() => () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+  }, []);
+
+  /** 같은 토스트를 연달아 띄우면 타이머를 새로 시작해 최신 알림만 남긴다. */
+  const showToast = useCallback((next: { kind: SetlistToastKind; title?: string }) => {
+    toastIdRef.current += 1;
+    setToast({ ...next, id: toastIdRef.current });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), TOAST_DURATION_MS);
+  }, []);
 
   const loadAccountSongs = useCallback(async (userId: string, localSongs: SetlistSong[]) => {
     if (localSongs.length > 0) {
@@ -81,8 +106,15 @@ export function SetlistProvider({ children }: { children: ReactNode }) {
 
   const addSong = useCallback(async (song: SetlistSong) => {
     if (songs.some((item) => item.tj_number === song.tj_number)) return;
-    await persist([...songs, toSetlistSong(song)]);
-  }, [persist, songs]);
+    try {
+      await persist([...songs, toSetlistSong(song)]);
+    } catch (error) {
+      // 저장에 실패해 원래 목록으로 되돌아간 경우엔 추가 알림 대신 오류 알림을 띄운다.
+      showToast({ kind: "error" });
+      throw error;
+    }
+    showToast({ kind: "added", title: song.title });
+  }, [persist, showToast, songs]);
   const removeSong = useCallback(async (tjNumber: string) => persist(songs.filter((song) => song.tj_number !== tjNumber)), [persist, songs]);
   /** 드래그한 곡을 대상 곡 위치로 옮기고 로컬 또는 DB position 순서를 저장한다. */
   const moveSong = useCallback(async (activeTjNumber: string, overTjNumber: string) => {
@@ -96,7 +128,18 @@ export function SetlistProvider({ children }: { children: ReactNode }) {
   }, [persist, songs]);
   const clearSongs = useCallback(async () => persist([]), [persist]);
 
-  return <SetlistContext.Provider value={{ songs, loading, addSong, removeSong, moveSong, clearSongs }}>{children}</SetlistContext.Provider>;
+  return <SetlistContext.Provider value={{ songs, loading, addSong, removeSong, moveSong, clearSongs }}>
+    {children}
+    {toast && <div className="pointer-events-none fixed inset-x-0 bottom-[max(4.5rem,calc(env(safe-area-inset-bottom)+4.5rem))] z-[110] flex justify-center px-4">
+      <div key={toast.id} role="status" aria-live="polite" className={`toast-enter flex max-w-full items-center gap-1.5 rounded-full px-4 py-2.5 text-[clamp(0.75rem,3.2vw,0.875rem)] font-bold text-white shadow-lg ${toast.kind === "error" ? "bg-[#cc4117]" : "bg-[#007a5a]"}`}>
+        {toast.kind === "added"
+          ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+          : <span className="shrink-0" aria-hidden="true">!</span>}
+        <span className="whitespace-nowrap">{toast.kind === "added" ? "셋리스트에 추가했어요" : "셋리스트에 추가하지 못했어요"}</span>
+        {toast.title && <span className="min-w-0 max-w-[8.5rem] truncate font-semibold text-white/80">· {toast.title}</span>}
+      </div>
+    </div>}
+  </SetlistContext.Provider>;
 }
 
 export function useSetlist(): SetlistContextValue {

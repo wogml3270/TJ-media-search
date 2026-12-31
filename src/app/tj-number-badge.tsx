@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- i.ytimg.com 썸네일은 최적화 프록시 없이 원본 이미지를 그대로 보여준다. */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { copyToClipboard } from "@/lib/clipboard";
 import { tjYoutubeJsonUrl } from "@/lib/setlist-copy";
@@ -24,8 +24,17 @@ type PlayerState =
  * 모달 안의 'TJ 유튜브'는 앱을 떠나지 않고 같은 모달에 썸네일+제목 프리뷰 카드를 띄우고,
  * 카드를 누르면 새 탭의 YouTube watch?v= 페이지로 연다.
  */
-export function TjNumberBadge({ song }: { song: TjNumberSong }) {
-  const [open, setOpen] = useState(false);
+export function TjNumberBadge({ song, open: controlledOpen, onOpenChange }: {
+  song: TjNumberSong;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = useCallback((next: boolean) => {
+    if (controlledOpen === undefined) setInternalOpen(next);
+    else onOpenChange?.(next);
+  }, [controlledOpen, onOpenChange]);
   const [player, setPlayer] = useState<PlayerState | null>(null);
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -55,7 +64,7 @@ export function TjNumberBadge({ song }: { song: TjNumberSong }) {
     setPlayer(null);
     setOpen(false);
     if (hadPlayerEntry) window.history.back();
-  }, []);
+  }, [setOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -90,7 +99,9 @@ export function TjNumberBadge({ song }: { song: TjNumberSong }) {
     timerRef.current = setTimeout(() => setCopied(false), 1800);
   }
 
-  function handlePillClick() {
+  function handlePillClick(event: MouseEvent<HTMLButtonElement>) {
+    // 카드 전체 클릭과 겹쳐도 모달을 한 번만 열도록 여기서 전파를 멈춘다.
+    event.stopPropagation();
     setOpen(true);
   }
 

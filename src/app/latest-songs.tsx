@@ -21,10 +21,12 @@ import {
   progressPercent,
   shiftMonth,
 } from "@/lib/format-song";
+import { ScrollToTopButton } from "./scroll-to-top-button";
 import { SetlistButton } from "./setlist-button";
 import { SongCreditDetails } from "./song-credit-details";
 import { TjNumberBadge } from "./tj-number-badge";
 import { ViewModeToggle } from "./view-mode-toggle";
+import { useSongCardModal } from "./use-song-card";
 import { useViewMode } from "./view-mode-provider";
 
 interface LatestSong {
@@ -175,10 +177,11 @@ function LatestSkeleton() {
 
 /** 모바일 곡 카드다. 제목·가수·TJ 번호(탭하면 크게 보기)·담기를 전면에 두고 크레딧은 접어 둔다. */
 function LatestSongCard({ song }: { song: LatestSong }) {
-  return <li className="result-card card-enter grid min-w-0 gap-[clamp(0.45rem,2vw,0.65rem)] rounded-2xl bg-white p-[clamp(0.65rem,3vw,1rem)] shadow-sm">
+  const { open, setOpen, cardProps } = useSongCardModal();
+  return <li {...cardProps} className="result-card card-enter grid min-w-0 cursor-pointer gap-[clamp(0.45rem,2vw,0.65rem)] rounded-2xl bg-white p-[clamp(0.65rem,3vw,1rem)] shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4a154b]">
     <div className="flex min-w-0 items-start justify-between gap-2">
       <h4 className="min-w-0 flex-1 break-words text-[clamp(0.9rem,3.8vw,1.05rem)] font-bold leading-snug [overflow-wrap:anywhere]">{song.title}</h4>
-      <TjNumberBadge song={song} />
+      <TjNumberBadge song={song} open={open} onOpenChange={setOpen} />
     </div>
     <div className="flex min-w-0 items-center justify-between gap-2">
       <p className="min-w-0 flex-1 break-words text-[clamp(0.72rem,3vw,0.875rem)] text-stone-600 [overflow-wrap:anywhere]">{song.artist}</p>
@@ -191,12 +194,13 @@ function LatestSongCard({ song }: { song: LatestSong }) {
 
 /** 그리드 보기에서 쓰는 2열 컴팩트 신곡 카드다. */
 function LatestSongGridCard({ song }: { song: LatestSong }) {
-  return <li className="result-card card-enter flex min-w-0 flex-col gap-[clamp(0.35rem,1.6vw,0.5rem)] rounded-2xl bg-white p-[clamp(0.55rem,2.5vw,0.85rem)] shadow-sm">
+  const { open, setOpen, cardProps } = useSongCardModal();
+  return <li {...cardProps} className="result-card card-enter flex min-w-0 cursor-pointer flex-col gap-[clamp(0.35rem,1.6vw,0.5rem)] rounded-2xl bg-white p-[clamp(0.55rem,2.5vw,0.85rem)] shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4a154b]">
     <h4 className="min-w-0 break-words text-[clamp(0.8rem,3.3vw,0.95rem)] font-bold leading-snug [overflow-wrap:anywhere]">{song.title}</h4>
     <p className="min-w-0 break-words text-[clamp(0.64rem,2.6vw,0.75rem)] text-stone-600 [overflow-wrap:anywhere]">{song.artist}</p>
     {song.badges.length > 0 && <div className="flex min-w-0 flex-wrap gap-1">{song.badges.map((badge) => <span key={badge} className="max-w-full rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold leading-tight text-[#4a154b] [overflow-wrap:anywhere]">{badgeLabel(badge)}</span>)}</div>}
     <div className="mt-auto flex min-w-0 items-center justify-between gap-1 pt-0.5">
-      <TjNumberBadge song={song} />
+      <TjNumberBadge song={song} open={open} onOpenChange={setOpen} />
       <SetlistButton song={song} compact />
     </div>
     <SongCreditDetails lyricist={song.lyricist} composer={song.composer} />
@@ -258,7 +262,6 @@ export function LatestSongs() {
   const [nation, setNation] = useState<NationFilter>("ALL");
   const [date, setDate] = useState<string | null>(null);
   const [currentMonth, setCurrentMonth] = useState(() => currentKoreaMonth());
-  const [showScrollTop, setShowScrollTop] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -272,13 +275,6 @@ export function LatestSongs() {
     restore();
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, []);
-
-  useEffect(() => {
-    const handleScroll = () => setShowScrollTop(window.scrollY > 420);
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   const latest = useInfiniteQuery({
@@ -464,8 +460,6 @@ export function LatestSongs() {
       </p>}
     </> : null}
 
-    <button type="button" aria-label="맨 위로" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className={`fixed right-[clamp(0.65rem,2.6vw,1rem)] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 inline-flex min-h-[clamp(2.25rem,9.5vw,2.75rem)] items-center gap-1.5 rounded-full bg-[#4a154b] px-[clamp(0.75rem,3.2vw,1rem)] text-[clamp(0.72rem,3vw,0.875rem)] font-bold text-white shadow-lg transition-all duration-300 hover:bg-[#611f69] ${showScrollTop ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}>
-      <span aria-hidden="true" className="text-base leading-none">↑</span>맨 위로
-    </button>
+    <ScrollToTopButton />
   </section>;
 }

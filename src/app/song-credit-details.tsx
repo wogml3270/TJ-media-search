@@ -16,8 +16,8 @@ export function SongCreditDetails({ lyricist, composer, renderCredit }: {
   const composition = formatCredit(composer);
   const render = (credit: string) => renderCredit ? renderCredit(credit) : credit;
 
-  return <details className="group/credit min-w-0 border-t border-stone-200 pt-1">
-    <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-xs font-semibold text-stone-400 transition-colors hover:text-[#4a154b] [&::-webkit-details-marker]:hidden">
+  return <details onClick={(event) => event.stopPropagation()} className="group/credit min-w-0 border-t border-stone-200 pt-1">
+    <summary onClick={(event) => event.stopPropagation()} className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-xs font-semibold text-stone-400 transition-colors hover:text-[#4a154b] [&::-webkit-details-marker]:hidden">
       <span>작사·작곡 크레딧</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0 transition-transform duration-200 group-open/credit:rotate-180" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     </summary>

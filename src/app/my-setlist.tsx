@@ -13,6 +13,7 @@ import { clearSungToday, readSungToday, toggleSungToday } from "@/lib/sung-today
 import { useAuth } from "./auth-provider";
 import { useSetlist } from "./setlist-provider";
 import { TjNumberBadge } from "./tj-number-badge";
+import { useSongCardModal } from "./use-song-card";
 import { ViewModeToggle } from "./view-mode-toggle";
 import { useViewMode } from "./view-mode-provider";
 
@@ -24,21 +25,22 @@ function SortableSetlistItem({ song, sung, onRemove, onToggleSung }: {
   onToggleSung: (tjNumber: string) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: song.tj_number });
-  return <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`result-card flex min-w-0 items-center gap-[clamp(0.35rem,1.8vw,0.75rem)] rounded-2xl bg-white p-[clamp(0.6rem,2.6vw,1rem)] shadow-sm transition-opacity ${sung ? "opacity-55" : ""} ${isDragging ? "relative z-20 scale-[1.02] opacity-80 shadow-xl" : ""}`}>
-    <button type="button" {...attributes} {...listeners} aria-label={`${song.title} 순서 이동`} className="flex size-[clamp(2.25rem,9.5vw,2.75rem)] shrink-0 touch-none items-center justify-center rounded-xl text-stone-400 hover:bg-purple-50 hover:text-[#4a154b]">
+  const { open, setOpen, cardProps } = useSongCardModal();
+  return <li {...cardProps} ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`result-card flex min-w-0 cursor-pointer items-center gap-[clamp(0.35rem,1.8vw,0.75rem)] rounded-2xl bg-white p-[clamp(0.6rem,2.6vw,1rem)] shadow-sm transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4a154b] ${sung ? "opacity-55" : ""} ${isDragging ? "relative z-20 scale-[1.02] opacity-80 shadow-xl" : ""}`}>
+    <button type="button" {...attributes} {...listeners} onClick={(event) => event.stopPropagation()} aria-label={`${song.title} 순서 이동`} className="flex size-[clamp(2.25rem,9.5vw,2.75rem)] shrink-0 touch-none items-center justify-center rounded-xl text-stone-400 hover:bg-purple-50 hover:text-[#4a154b]">
       <svg viewBox="0 0 24 24" fill="currentColor" className="size-[clamp(1rem,4.2vw,1.25rem)]" aria-hidden="true"><circle cx="8" cy="7" r="1.5" /><circle cx="16" cy="7" r="1.5" /><circle cx="8" cy="12" r="1.5" /><circle cx="16" cy="12" r="1.5" /><circle cx="8" cy="17" r="1.5" /><circle cx="16" cy="17" r="1.5" /></svg>
     </button>
     <div className="min-w-0 flex-1">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <h3 className={`min-w-0 break-words text-[clamp(0.88rem,3.6vw,1rem)] font-bold [overflow-wrap:anywhere] ${sung ? "line-through decoration-2" : ""}`}>{song.title}</h3>
-        <TjNumberBadge song={song} />
+        <TjNumberBadge song={song} open={open} onOpenChange={setOpen} />
       </div>
       <p className="mt-1 truncate text-[clamp(0.72rem,3vw,0.875rem)] text-stone-500">{song.artist}</p>
     </div>
-    <button type="button" aria-pressed={sung} aria-label={`${song.title} 오늘 부른 곡 체크`} onClick={() => onToggleSung(song.tj_number)} className={`flex size-[clamp(2.25rem,9.5vw,2.75rem)] shrink-0 items-center justify-center rounded-full border-2 transition active:scale-95 ${sung ? "border-[#007a5a] bg-[#007a5a] text-white" : "border-stone-200 bg-white text-stone-300 hover:border-[#007a5a]/50 hover:text-[#007a5a]"}`}>
+    <button type="button" aria-pressed={sung} aria-label={`${song.title} 오늘 부른 곡 체크`} onClick={(event) => { event.stopPropagation(); onToggleSung(song.tj_number); }} className={`flex size-[clamp(2.25rem,9.5vw,2.75rem)] shrink-0 items-center justify-center rounded-full border-2 transition active:scale-95 ${sung ? "border-[#007a5a] bg-[#007a5a] text-white" : "border-stone-200 bg-white text-stone-300 hover:border-[#007a5a]/50 hover:text-[#007a5a]"}`}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="size-[clamp(1rem,4.2vw,1.25rem)]" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
     </button>
-    <button type="button" onClick={() => onRemove(song.tj_number)} aria-label={`${song.title} 제거`} className="flex size-[clamp(2.25rem,9.5vw,2.75rem)] shrink-0 items-center justify-center rounded-full text-stone-400 hover:bg-red-50 hover:text-red-600">
+    <button type="button" onClick={(event) => { event.stopPropagation(); onRemove(song.tj_number); }} aria-label={`${song.title} 제거`} className="flex size-[clamp(2.25rem,9.5vw,2.75rem)] shrink-0 items-center justify-center rounded-full text-stone-400 hover:bg-red-50 hover:text-red-600">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-[clamp(1rem,4.2vw,1.25rem)]" aria-hidden="true"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="m6 7 1 13h10l1-13" /><path d="M10 11v5M14 11v5" /></svg>
     </button>
   </li>;
@@ -51,18 +53,19 @@ function SetlistGridItem({ song, sung, onRemove, onToggleSung }: {
   onRemove: (tjNumber: string) => void;
   onToggleSung: (tjNumber: string) => void;
 }) {
-  return <li className={`result-card card-enter flex min-w-0 flex-col gap-[clamp(0.35rem,1.6vw,0.5rem)] rounded-2xl bg-white p-[clamp(0.55rem,2.5vw,0.85rem)] shadow-sm ${sung ? "opacity-55" : ""}`}>
+  const { open, setOpen, cardProps } = useSongCardModal();
+  return <li {...cardProps} className={`result-card flex min-w-0 cursor-pointer flex-col gap-[clamp(0.35rem,1.6vw,0.5rem)] rounded-2xl bg-white p-[clamp(0.55rem,2.5vw,0.85rem)] shadow-sm transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4a154b] ${sung ? "opacity-55" : ""}`}>
     <div className="min-w-0">
       <h3 className={`min-w-0 break-words text-[clamp(0.8rem,3.3vw,0.95rem)] font-bold leading-snug [overflow-wrap:anywhere] ${sung ? "line-through decoration-2" : ""}`}>{song.title}</h3>
       <p className="mt-0.5 truncate text-[clamp(0.64rem,2.6vw,0.75rem)] text-stone-500">{song.artist}</p>
     </div>
     <div className="mt-auto grid min-w-0 gap-[clamp(0.3rem,1.4vw,0.45rem)] pt-0.5">
-      <div className="min-w-0"><TjNumberBadge song={song} /></div>
+      <div className="min-w-0"><TjNumberBadge song={song} open={open} onOpenChange={setOpen} /></div>
       <div className="flex min-w-0 items-center justify-between gap-1">
-        <button type="button" aria-pressed={sung} aria-label={`${song.title} 오늘 부른 곡 체크`} onClick={() => onToggleSung(song.tj_number)} className={`flex size-[clamp(2.1rem,8.8vw,2.375rem)] shrink-0 items-center justify-center rounded-full border-2 transition active:scale-95 ${sung ? "border-[#007a5a] bg-[#007a5a] text-white" : "border-stone-200 bg-white text-stone-300 hover:border-[#007a5a]/50 hover:text-[#007a5a]"}`}>
+        <button type="button" aria-pressed={sung} aria-label={`${song.title} 오늘 부른 곡 체크`} onClick={(event) => { event.stopPropagation(); onToggleSung(song.tj_number); }} className={`flex size-[clamp(2.1rem,8.8vw,2.375rem)] shrink-0 items-center justify-center rounded-full border-2 transition active:scale-95 ${sung ? "border-[#007a5a] bg-[#007a5a] text-white" : "border-stone-200 bg-white text-stone-300 hover:border-[#007a5a]/50 hover:text-[#007a5a]"}`}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="size-[clamp(0.9rem,3.8vw,1rem)]" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
         </button>
-        <button type="button" onClick={() => onRemove(song.tj_number)} aria-label={`${song.title} 제거`} className="flex size-[clamp(2.1rem,8.8vw,2.375rem)] shrink-0 items-center justify-center rounded-full text-stone-400 hover:bg-red-50 hover:text-red-600">
+        <button type="button" onClick={(event) => { event.stopPropagation(); onRemove(song.tj_number); }} aria-label={`${song.title} 제거`} className="flex size-[clamp(2.1rem,8.8vw,2.375rem)] shrink-0 items-center justify-center rounded-full text-stone-400 hover:bg-red-50 hover:text-red-600">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-[clamp(0.9rem,3.8vw,1rem)]" aria-hidden="true"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="m6 7 1 13h10l1-13" /><path d="M10 11v5M14 11v5" /></svg>
         </button>
       </div>
