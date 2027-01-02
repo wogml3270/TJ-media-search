@@ -24,22 +24,25 @@ test("PostgREST or 필터 값은 따옴표와 역슬래시를 이스케이프한
   assert.equal(quotePostgrestValue("a,b(c)\"d\\e"), "\"a,b(c)\\\"d\\\\e\"");
 });
 
-test("곡 제목 검색 조건은 공백 제거 부분 일치와 초성 검색을 함께 만든다", () => {
+test("곡 제목 검색 조건은 공백 제거 부분 일치를 만들고, 일반 한글 검색에는 초성 조건을 붙이지 않는다", () => {
   const conditions = buildMatchConditions({ searchType: "1", searchText: "사랑", exactMatch: false });
-  assert.deepEqual(conditions, [
-    "title_search_compact.like.\"%사랑%\"",
-    "title_search_choseong.like.\"%ㅅㄹ%\"",
+  assert.deepEqual(conditions, ["title_search_compact.like.\"%사랑%\""]);
+  assert.deepEqual(buildMatchConditions({ searchType: "1", searchText: "김", exactMatch: false }), [
+    "title_search_compact.like.\"%김%\"",
   ]);
 });
 
-test("초성만 입력하면 초성 조건만 남기고 정확히 일치일 때는 eq 조건을 쓴다", () => {
+test("초성만 입력하면 초성 조건을 함께 만들고 정확히 일치일 때는 eq 조건을 쓴다", () => {
   assert.deepEqual(buildMatchConditions({ searchType: "1", searchText: "ㅅㄹ", exactMatch: false }), [
     "title_search_compact.like.\"%ㅅㄹ%\"",
     "title_search_choseong.like.\"%ㅅㄹ%\"",
   ]);
+  assert.deepEqual(buildMatchConditions({ searchType: "2", searchText: "ㅈㅂㅈ", exactMatch: true }), [
+    "artist_search_compact.eq.\"ㅈㅂㅈ\"",
+    "artist_search_choseong.eq.\"ㅈㅂㅈ\"",
+  ]);
   assert.deepEqual(buildMatchConditions({ searchType: "2", searchText: "장범준", exactMatch: true }), [
     "artist_search_compact.eq.\"장범준\"",
-    "artist_search_choseong.eq.\"ㅈㅂㅈ\"",
   ]);
   assert.deepEqual(buildMatchConditions({ searchType: "4", searchText: "김작사", exactMatch: false }), [
     "lyricist_search_compact.like.\"%김작사%\"",
@@ -60,8 +63,8 @@ test("발음 별칭 곡번호는 or 조건의 in 목록으로 합치고 중복�
     { searchType: "1", searchText: "히토리", exactMatch: false },
     ["90244", "90244", "90245"],
   );
-  assert.equal(conditions.length, 3);
-  assert.equal(conditions[2], "tj_number.in.(90244,90245)");
+  assert.equal(conditions.length, 2);
+  assert.equal(conditions[1], "tj_number.in.(90244,90245)");
 
   const special = buildMatchConditions({ searchType: "1", searchText: "사랑, (Love)", exactMatch: false });
   // 쉼표와 괄호가 or 구분자로 해석되지 않도록 값 전체가 따옴표로 감싸진다.

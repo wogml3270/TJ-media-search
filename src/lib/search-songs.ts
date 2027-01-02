@@ -85,6 +85,11 @@ export function quotePostgrestValue(value: string): string {
   return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 }
 
+/** 검색어(공백 제거)가 자음 ㄱ~ㅎ로만 이루어졌는지 검사한다. 초성 검색을 켜는 조건이다. */
+function isChoseongKeyword(compactKeyword: string): boolean {
+  return /^[ㄱ-ㅎ]+$/u.test(compactKeyword);
+}
+
 /** or 필터의 in 목록에 넣을 값이다. 영숫자만 있으면 그대로, 그 외에는 따옴표로 감싼다. */
 function formatInValue(value: string): string {
   return /^[0-9A-Za-z]+$/u.test(value) ? value : quotePostgrestValue(value);
@@ -114,12 +119,11 @@ export function buildMatchConditions(
     conditions.push(`tj_number.${operator}.${pattern(keyword.trim())}`);
   } else if (params.searchType === "1") {
     conditions.push(`title_search_compact.${operator}.${pattern(compact)}`);
-    const choseong = extractChoseong(keyword);
-    if (/^[ㄱ-ㅎ]+$/u.test(choseong)) conditions.push(`title_search_choseong.${operator}.${pattern(choseong)}`);
+    // 초성 검색은 검색어 전체가 자음(ㄱ~ㅎ)로만 이루어졌을 때만 켜진다. DB 함수의 is_choseong과 같은 기준이다.
+    if (isChoseongKeyword(compact)) conditions.push(`title_search_choseong.${operator}.${pattern(extractChoseong(keyword))}`);
   } else if (params.searchType === "2") {
     conditions.push(`artist_search_compact.${operator}.${pattern(compact)}`);
-    const choseong = extractChoseong(keyword);
-    if (/^[ㄱ-ㅎ]+$/u.test(choseong)) conditions.push(`artist_search_choseong.${operator}.${pattern(choseong)}`);
+    if (isChoseongKeyword(compact)) conditions.push(`artist_search_choseong.${operator}.${pattern(extractChoseong(keyword))}`);
   } else if (params.searchType === "4") {
     conditions.push(`lyricist_search_compact.${operator}.${pattern(compact)}`);
   } else if (params.searchType === "8") {
