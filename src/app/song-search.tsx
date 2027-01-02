@@ -4,11 +4,14 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { badgeLabel, formatCredit, NATION_FILTERS } from "@/lib/format-song";
 import { topSetlistArtists } from "@/lib/setlist-artists";
+import { DEFAULT_SONG_SORT, sortFromQuery, sortToUrlValue, type SongSort } from "@/lib/song-sort";
 import type { ViewMode } from "@/lib/view-mode";
 import { ScrollToTopButton } from "./scroll-to-top-button";
 import { SetlistButton } from "./setlist-button";
 import { useSetlist } from "./setlist-provider";
 import { SongCreditDetails } from "./song-credit-details";
+import { SongResultsSkeleton } from "./song-skeletons";
+import { SortToggle } from "./sort-toggle";
 import { TjNumberBadge } from "./tj-number-badge";
 import { ViewModeToggle } from "./view-mode-toggle";
 import { useSongCardModal } from "./use-song-card";
@@ -24,6 +27,7 @@ interface SearchQuery {
   page: number;
   pageSize: number;
   exactMatch: boolean;
+  sort: SongSort;
 }
 
 interface SongPreview {
@@ -47,10 +51,12 @@ interface SearchResponse {
   truncated: boolean;
   nextCursor: string | null;
   source?: "supabase";
+  total?: number;
+  sortCapped?: boolean;
 }
 
 const DEFAULT_QUERY: SearchQuery = {
-  nationType: "ALL", searchType: "0", searchText: "", page: 1, pageSize: 30, exactMatch: false,
+  nationType: "ALL", searchType: "0", searchText: "", page: 1, pageSize: 30, exactMatch: false, sort: DEFAULT_SONG_SORT,
 };
 
 const SEARCH_TYPE_OPTIONS: Array<{ value: SearchType; label: string }> = [
@@ -78,16 +84,19 @@ export function queryFromUrl(search: string): SearchQuery | null {
     page: Math.max(1, Number(params.get("page") ?? 1) || 1),
     pageSize: [10, 15, 30].includes(size) ? size : 30,
     exactMatch: params.get("exact") === "1",
+    sort: sortFromQuery(params.get("sort")),
   };
 }
 
-/** 검색 상태를 공유 및 뒤로가기가 가능한 URL로 변환한다. */
+/** 검색 상태를 공유 및 뒤로가기가 가능한 URL로 변환한다. 기본값(최신순)은 sort를 붙이지 않는다. */
 export function queryToUrl(query: SearchQuery): string {
   const params = new URLSearchParams({
     q: query.searchText, nation: query.nationType, type: query.searchType,
     page: String(query.page), size: String(query.pageSize),
   });
   if (query.exactMatch) params.set("exact", "1");
+  const sortValue = sortToUrlValue(query.sort);
+  if (sortValue) params.set("sort", sortValue);
   return `?${params.toString()}`;
 }
 
@@ -296,6 +305,12 @@ export function SongSearch() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); submitSearch(form); }
   function handleReset() { window.history.pushState({}, "", window.location.pathname); setForm(DEFAULT_QUERY); setAdvancedOpenState(null); setActiveQuery(null); setMobileDrawerOpen(false); }
   function updateForm<K extends keyof SearchQuery>(key: K, value: SearchQuery[K]) { setForm((current) => ({ ...current, [key]: value })); }
+  /** 검색 결과가 있으면 정렬을 즉시 다시 조회하고, 없으면 다음 검색에 쓸 정렬만 바꾼다. */
+  function changeSort(nextSort: SongSort) {
+    if (nextSort === (activeQuery?.sort ?? form.sort)) return;
+    setForm((current) => ({ ...current, sort: nextSort }));
+    if (activeQuery) runSearch({ ...activeQuery, sort: nextSort, page: 1 });
+  }
   function handleMore(searchType: "1" | "2" | "4" | "8" | "16") { if (activeQuery) runSearch({ ...activeQuery, searchType, page: 1 }); }
   /** 셋리스트 가수 칩을 탭하면 그 가수의 곡을 가수명 기준으로 바로 검색한다. */
   function handleArtistChip(artist: string) {
@@ -308,7 +323,8 @@ export function SongSearch() {
     || form.nationType !== DEFAULT_QUERY.nationType
     || form.searchType !== DEFAULT_QUERY.searchType
     || form.searchText !== DEFAULT_QUERY.searchText
-    || form.exactMatch !== DEFAULT_QUERY.exactMatch;
+    || form.exactMatch !== DEFAULT_QUERY.exactMatch
+    || form.sort !== DEFAULT_QUERY.sort;
   const advancedActive = form.nationType !== "ALL" || form.searchType !== "0" || form.exactMatch;
   const advancedOpen = advancedOpenState ?? advancedActive;
   const showArtistSuggestions = form.searchText.trim() === "" && activeQuery === null && setlistArtists.length > 0;
@@ -348,12 +364,13 @@ export function SongSearch() {
       </div>
     </div>
 
-    <div className="flex min-w-0 justify-start">
-      <button type="button" aria-expanded={advancedOpen} aria-controls={`advanced-filters-${owner}`} onClick={() => setAdvancedOpenState(!advancedOpen)} className={`inline-flex min-h-[clamp(2rem,8.4vw,2.4rem)] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-[clamp(0.55rem,2.4vw,0.9rem)] text-[clamp(0.68rem,2.8vw,0.84rem)] font-bold transition-colors ${advancedOpen || advancedActive ? "border-[#4a154b]/30 bg-[#f9f0ff] text-[#4a154b]" : "border-stone-200 bg-white text-stone-600 hover:bg-[#f9f0ff] hover:text-[#4a154b]"}`}>
+    <div className="flex min-w-0 flex-nowrap items-center justify-between gap-2">
+      <button type="button" aria-expanded={advancedOpen} aria-controls={`advanced-filters-${owner}`} onClick={() => setAdvancedOpenState(!advancedOpen)} className={`inline-flex min-h-[clamp(2rem,8.4vw,2.4rem)] min-w-0 shrink items-center gap-1.5 whitespace-nowrap rounded-full border px-[clamp(0.55rem,2.4vw,0.9rem)] text-[clamp(0.68rem,2.8vw,0.84rem)] font-bold transition-colors ${advancedOpen || advancedActive ? "border-[#4a154b]/30 bg-[#f9f0ff] text-[#4a154b]" : "border-stone-200 bg-white text-stone-600 hover:bg-[#f9f0ff] hover:text-[#4a154b]"}`}>
         상세 필터
         {advancedActive && <span className="rounded-full bg-[#4a154b] px-2 py-0.5 text-[11px] font-bold leading-none text-white">적용됨</span>}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={`size-4 shrink-0 transition-transform duration-200 ${advancedOpen ? "rotate-180" : ""}`} aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
+      <SortToggle value={activeQuery?.sort ?? form.sort} onChange={changeSort} />
     </div>
 
     {advancedOpen && <div id={`advanced-filters-${owner}`} className="grid min-w-0 gap-[clamp(0.5rem,2.2vw,0.75rem)] rounded-2xl bg-[#f4ede4]/70 p-[clamp(0.6rem,2.8vw,0.75rem)] text-left">
@@ -400,15 +417,16 @@ export function SongSearch() {
       </button>
     </div>}
 
-    {loading && <div role="status" aria-live="polite" className="loading-panel flex min-w-0 items-center justify-center gap-3 rounded-2xl bg-white p-[clamp(0.75rem,3.5vw,1.25rem)] text-[#4a154b] shadow-sm"><span className="loading-spinner shrink-0" aria-hidden="true" /><span className="min-w-0 break-words font-semibold">TJ 곡 정보를 찾고 있어요</span></div>}
+    {activeQuery && loading && !result && <SongResultsSkeleton viewMode={viewMode} kind="search" label="TJ 곡 정보를 찾고 있어요" />}
     {error && <div role="alert" className="result-enter flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-100 bg-white p-4 text-left text-orange-800 shadow-sm">
       <p className="min-w-0 flex-1 break-words text-sm font-semibold [overflow-wrap:anywhere]">{error}</p>
       <button type="button" onClick={() => void search.refetch()} className="min-h-11 shrink-0 rounded-full bg-[#4a154b] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[#611f69]">다시 시도</button>
     </div>}
     {result && activeQuery && <div className={`flex min-w-0 flex-nowrap items-center gap-2 ${activeQuery.searchType === "0" ? "justify-end" : "justify-between"}`}>
-      {activeQuery.searchType !== "0" && <span className="inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border border-purple-100 bg-[#f9f0ff] px-[clamp(0.5rem,2.4vw,0.75rem)] py-1 text-[clamp(0.65rem,2.8vw,0.85rem)] font-bold text-[#4a154b] tabular-nums">총 {result.parsed}곡</span>}
+      {activeQuery.searchType !== "0" && <span className="inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border border-purple-100 bg-[#f9f0ff] px-[clamp(0.5rem,2.4vw,0.75rem)] py-1 text-[clamp(0.65rem,2.8vw,0.85rem)] font-bold text-[#4a154b] tabular-nums">총 {result.total ?? result.parsed}곡</span>}
       <ViewModeToggle />
     </div>}
+    {result && activeQuery?.sort === "title" && result.sortCapped && <p className="min-w-0 rounded-2xl border border-purple-100 bg-white/80 p-3 text-center text-[clamp(0.68rem,2.8vw,0.8rem)] font-semibold text-stone-600 [overflow-wrap:anywhere]">검색 결과가 많아 가나다순은 최신곡부터 5000곡까지 정렬해 보여줘요. 검색어를 좁히면 전체 순서를 볼 수 있어요.</p>}
     {result && activeQuery?.searchType === "0" && (visibleSections.length > 0
       ? <div key={queryToUrl(activeQuery)} className="result-enter grid min-w-0 gap-[clamp(1.25rem,5vw,2.5rem)]">{visibleSections.map((section) => <section key={section.type} className="grid min-w-0 gap-[clamp(0.5rem,2.2vw,0.75rem)]">
         <div className="flex min-w-0 flex-nowrap items-center justify-between gap-2">
@@ -420,6 +438,7 @@ export function SongSearch() {
       : <EmptyResults />)}
     {result && activeQuery && activeQuery.searchType !== "0" && <div key={queryToUrl(activeQuery)} className="result-enter grid min-w-0 gap-[clamp(0.75rem,3vw,1rem)]">
       <SongList songs={result.songs} keyword={keyword} viewMode={viewMode} />
+      {search.isFetchingNextPage && <SongResultsSkeleton viewMode={viewMode} kind="search" label="검색 결과를 더 불러오는 중…" count={viewMode === "grid" ? 3 : 2} tableRows={2} className="opacity-80" />}
       {result.songs.length > 0 && search.hasNextPage && <button type="button" disabled={search.isFetchingNextPage} onClick={() => void search.fetchNextPage()} className="mx-auto flex min-h-[clamp(2.5rem,10.5vw,2.75rem)] w-full max-w-sm items-center justify-center gap-2 rounded-full border border-purple-200 bg-white px-5 text-[clamp(0.78rem,3.2vw,0.95rem)] font-bold text-[#4a154b] shadow-sm transition hover:bg-[#f9f0ff] disabled:opacity-60">{search.isFetchingNextPage ? <><span className="loading-spinner" aria-hidden="true" />검색 결과를 더 불러오는 중…</> : "검색 결과 더 불러오기"}</button>}
     </div>}
     <ScrollToTopButton />

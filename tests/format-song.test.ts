@@ -83,6 +83,12 @@ test("신곡 API 주소는 month와 page 계약을 유지한다", () => {
   assert.equal(latestSongsEndpoint("2026-12", 1, "ALL", "2026-12-99"), "/api/latest-songs?month=2026-12&page=1");
 });
 
+test("신곡 API 주소는 가나다순일 때만 sort=title을 붙이고 최신순은 기본 주소를 유지한다", () => {
+  assert.equal(latestSongsEndpoint("2026-12", 1, "ALL", null, "latest"), "/api/latest-songs?month=2026-12&page=1");
+  assert.equal(latestSongsEndpoint("2026-12", 2, "JPN", null, "title"), "/api/latest-songs?month=2026-12&page=2&nation=JPN&sort=title");
+  assert.equal(latestSongsEndpoint("2026-12", 1, "ALL", "2026-12-20", "title"), "/api/latest-songs?month=2026-12&page=1&date=2026-12-20&sort=title");
+});
+
 test("YYYY-MM-DD 등록일 형식을 검증하고 URL에서 복원한다", () => {
   assert.equal(isValidDate("2026-12-20"), true);
   assert.equal(isValidDate("2026-02-29"), false);

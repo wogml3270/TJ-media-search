@@ -5,13 +5,28 @@ import { viewFromUrl } from "../src/app/song-explorer";
 
 test("검색 상태를 URL로 저장하고 다시 복원한다", () => {
   const url = queryToUrl({
-    nationType: "KOR", searchType: "2", searchText: "장범준", page: 3, pageSize: 10, exactMatch: true,
+    nationType: "KOR", searchType: "2", searchText: "장범준", page: 3, pageSize: 10, exactMatch: true, sort: "title",
   });
   const restored = queryFromUrl(url);
 
   assert.deepEqual(restored, {
-    nationType: "KOR", searchType: "2", searchText: "장범준", page: 3, pageSize: 10, exactMatch: true,
+    nationType: "KOR", searchType: "2", searchText: "장범준", page: 3, pageSize: 10, exactMatch: true, sort: "title",
   });
+});
+
+test("기본 정렬(최신순)은 URL에 sort를 붙이지 않고 가나다순만 기록한다", () => {
+  const latestUrl = queryToUrl({
+    nationType: "ALL", searchType: "0", searchText: "사랑", page: 1, pageSize: 30, exactMatch: false, sort: "latest",
+  });
+  assert.equal(latestUrl.includes("sort="), false);
+  assert.equal(queryFromUrl(latestUrl)?.sort, "latest");
+
+  const titleUrl = queryToUrl({
+    nationType: "ALL", searchType: "0", searchText: "사랑", page: 1, pageSize: 30, exactMatch: false, sort: "title",
+  });
+  assert.equal(titleUrl.includes("sort=title"), true);
+  assert.equal(queryFromUrl(titleUrl)?.sort, "title");
+  assert.equal(queryFromUrl("?q=사랑&sort=unknown")?.sort, "latest");
 });
 
 test("검색어가 없는 URL은 초기 화면으로 처리한다", () => {

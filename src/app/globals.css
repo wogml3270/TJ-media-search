@@ -139,12 +139,19 @@ button,
   animation: skeleton-shimmer 1.4s ease infinite;
 }
 
-.progress-indeterminate {
-  animation: progress-indeterminate 1.3s ease-in-out infinite;
+/* 어두운 보라 패널(모달 미리보기)에서 쓰는 밝은 스켈레톤이다. */
+.skeleton-shimmer.on-dark {
+  background: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 10%) 25%,
+    rgb(255 255 255 / 26%) 37%,
+    rgb(255 255 255 / 10%) 63%
+  );
+  background-size: 400% 100%;
 }
 
-.loading-panel {
-  animation: loading-pulse 1.4s ease-in-out infinite;
+.progress-indeterminate {
+  animation: progress-indeterminate 1.3s ease-in-out infinite;
 }
 
 .loading-spinner {
@@ -190,11 +197,6 @@ button,
   to { transform: rotate(360deg); }
 }
 
-@keyframes loading-pulse {
-  0%, 100% { opacity: 0.72; transform: scale(0.995); }
-  50% { opacity: 1; transform: scale(1); }
-}
-
 @media (hover: hover) and (pointer: fine) {
   button:not(:disabled):hover {
     transform: translateY(-2px);
@@ -223,6 +225,10 @@ button,
   .skeleton-shimmer {
     animation: none;
     background: #ece5dc;
+  }
+
+  .skeleton-shimmer.on-dark {
+    background: rgb(255 255 255 / 18%);
   }
 
   .progress-indeterminate {

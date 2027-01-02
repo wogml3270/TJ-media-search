@@ -175,10 +175,10 @@ export function TjNumberBadge({ song, open: controlledOpen, onOpenChange }: {
             </button>
           </div>
 
-          {player.status === "loading" && <div role="status" aria-live="polite" className="grid gap-2">
-            <div className="aspect-video w-full animate-pulse rounded-2xl bg-white/15" aria-hidden="true" />
-            <div className="mx-auto mt-1 h-3.5 w-4/5 animate-pulse rounded-full bg-white/15" aria-hidden="true" />
-            <div className="mx-auto h-2.5 w-2/5 animate-pulse rounded-full bg-white/10" aria-hidden="true" />
+          {player.status === "loading" && <div role="status" aria-busy="true" aria-live="polite" className="grid gap-2">
+            <div className="skeleton-shimmer on-dark aspect-video w-full rounded-2xl" aria-hidden="true" />
+            <div className="skeleton-shimmer on-dark mx-auto mt-1 h-3.5 w-4/5 rounded-full" aria-hidden="true" />
+            <div className="skeleton-shimmer on-dark mx-auto h-2.5 w-2/5 rounded-full" aria-hidden="true" />
             <span className="sr-only">유튜브 영상을 찾는 중…</span>
           </div>}
 

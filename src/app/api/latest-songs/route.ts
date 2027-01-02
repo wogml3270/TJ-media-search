@@ -1,10 +1,24 @@
 import { NextResponse } from "next/server";
 import { isValidDate } from "@/lib/format-song";
+import { sortSongsByTitle, sortFromQuery, type SongSort } from "@/lib/song-sort";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 10;
+const SONG_COLUMNS = "tj_number,title,artist,lyricist,composer,badges,published_at";
+// Supabase PostgREST는 한 요청에 최대 1000행을 돌려주므로 월별 곡이 많아도 나눠 읽는다.
+const FETCH_BATCH_SIZE = 1000;
+
+interface LatestSongRow {
+  tj_number: string;
+  title: string;
+  artist: string;
+  lyricist: string | null;
+  composer: string | null;
+  badges: string[];
+  published_at: string | null;
+}
 
 /** 한국 시간 기준 현재 월을 YYYY-MM 형식으로 만든다. */
 function getKoreaMonth(now = new Date()): string {
@@ -26,7 +40,31 @@ function getMonthRange(month: string): { label: string; start: string; end: stri
   };
 }
 
-/** Supabase에서 지정된 월의 TJ 신곡을 10곡씩 페이지 단위로 반환한다. */
+/**
+ * 가나다순 정렬용으로 해당 월·국가·등록일의 모든 곡을 읽는다.
+ * 한글→영문→일본어 순서는 앱의 비교기가 판단하므로 월 전체(보통 수백 곡)를 읽어 정렬한다.
+ */
+async function fetchMonthSongs(range: { start: string; end: string }, nation: string, date: string | null): Promise<LatestSongRow[]> {
+  const rows: LatestSongRow[] = [];
+  for (let offset = 0; ; offset += FETCH_BATCH_SIZE) {
+    let query = createSupabaseServerClient()
+      .from("songs")
+      .select(SONG_COLUMNS)
+      .gte("published_at", range.start)
+      .lt("published_at", range.end);
+    if (nation !== "ALL") query = query.eq("nation_type", nation);
+    if (date) query = query.eq("published_at", date);
+    const { data, error } = await query
+      .order("tj_number", { ascending: true })
+      .range(offset, offset + FETCH_BATCH_SIZE - 1);
+    if (error) throw new Error(error.message);
+    const batch = (data ?? []) as unknown as LatestSongRow[];
+    rows.push(...batch);
+    if (batch.length < FETCH_BATCH_SIZE) return rows;
+  }
+}
+
+/** Supabase에서 지정된 월의 TJ 신곡을 정렬 방식에 맞춰 10곡씩 페이지 단위로 반환한다. */
 export async function GET(request: Request) {
   try {
     const searchParams = new URL(request.url).searchParams;
@@ -40,12 +78,31 @@ export async function GET(request: Request) {
     const requestedDate = searchParams.get("date")?.trim() ?? "";
     if (requestedDate && !isValidDate(requestedDate)) throw new Error("조회할 날짜 형식이 올바르지 않습니다.");
     const date = requestedDate || null;
+    // sort=title이면 가나다순, 없거나 그 외에는 기본값인 최신순이다.
+    const sort: SongSort = sortFromQuery(searchParams.get("sort"));
 
     const range = getMonthRange(selectedMonth);
     const from = (requestedPage - 1) * PAGE_SIZE;
+
+    if (sort === "title") {
+      const songs = sortSongsByTitle(await fetchMonthSongs(range, nation, date));
+      const total = songs.length;
+      return NextResponse.json({
+        month: selectedMonth,
+        monthLabel: range.label,
+        date,
+        sort,
+        page: requestedPage,
+        pageSize: PAGE_SIZE,
+        total,
+        totalPages: Math.ceil(total / PAGE_SIZE),
+        songs: songs.slice(from, from + PAGE_SIZE),
+      });
+    }
+
     let query = createSupabaseServerClient()
       .from("songs")
-      .select("tj_number,title,artist,lyricist,composer,badges,published_at", { count: "exact" })
+      .select(SONG_COLUMNS, { count: "exact" })
       .gte("published_at", range.start)
       .lt("published_at", range.end);
     if (nation !== "ALL") query = query.eq("nation_type", nation);
@@ -61,6 +118,7 @@ export async function GET(request: Request) {
       month: selectedMonth,
       monthLabel: range.label,
       date,
+      sort,
       page: requestedPage,
       pageSize: PAGE_SIZE,
       total,

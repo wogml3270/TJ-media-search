@@ -1,3 +1,5 @@
+import { sortToUrlValue, type SongSort } from "./song-sort";
+
 /** 화면 표시용 곡 정보의 공통 타입이다. */
 export interface DisplaySong {
   tj_number: string;
@@ -84,11 +86,13 @@ export function dateFromUrlSearch(search: string): string | null {
   return isValidDate(date) ? date : null;
 }
 
-/** 신곡 API 호출 주소를 만든다. month·page 계약은 유지하고 nation·date는 선택적으로만 붙인다. */
-export function latestSongsEndpoint(month: string, page: number, nation: NationFilter = "ALL", date: string | null = null): string {
+/** 신곡 API 호출 주소를 만든다. month·page 계약은 유지하고 nation·date·sort는 선택적으로만 붙인다. */
+export function latestSongsEndpoint(month: string, page: number, nation: NationFilter = "ALL", date: string | null = null, sort: SongSort = "latest"): string {
   const params = new URLSearchParams({ month, page: String(page) });
   if (nation !== "ALL") params.set("nation", nation);
   if (date && isValidDate(date)) params.set("date", date);
+  const sortValue = sortToUrlValue(sort);
+  if (sortValue) params.set("sort", sortValue);
   return `/api/latest-songs?${params}`;
 }
 

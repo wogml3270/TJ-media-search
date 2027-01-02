@@ -21,9 +21,12 @@ import {
   progressPercent,
   shiftMonth,
 } from "@/lib/format-song";
+import { DEFAULT_SONG_SORT, sortFromUrlSearch, sortToUrlValue, type SongSort } from "@/lib/song-sort";
 import { ScrollToTopButton } from "./scroll-to-top-button";
 import { SetlistButton } from "./setlist-button";
 import { SongCreditDetails } from "./song-credit-details";
+import { SongResultsSkeleton } from "./song-skeletons";
+import { SortToggle } from "./sort-toggle";
 import { TjNumberBadge } from "./tj-number-badge";
 import { ViewModeToggle } from "./view-mode-toggle";
 import { useSongCardModal } from "./use-song-card";
@@ -47,11 +50,12 @@ interface LatestSongsResponse {
   total: number;
   totalPages: number;
   songs: LatestSong[];
+  sort?: SongSort;
 }
 
-/** API에서 선택된 월·국가·등록일의 신곡 한 페이지를 조회한다. */
-async function fetchLatestSongs(month: string, page: number, nation: NationFilter, date: string | null, signal: AbortSignal): Promise<LatestSongsResponse> {
-  const response = await fetch(latestSongsEndpoint(month, page, nation, date), { signal });
+/** API에서 선택된 월·국가·등록일·정렬의 신곡 한 페이지를 조회한다. */
+async function fetchLatestSongs(month: string, page: number, nation: NationFilter, date: string | null, sort: SongSort, signal: AbortSignal): Promise<LatestSongsResponse> {
+  const response = await fetch(latestSongsEndpoint(month, page, nation, date, sort), { signal });
   const body = await response.json() as LatestSongsResponse & { message?: string };
   if (!response.ok) throw new Error(body.message ?? "최신곡을 불러오지 못했습니다.");
   return body as LatestSongsResponse;
@@ -144,37 +148,6 @@ function LatestProgress({ loaded, total }: { loaded: number; total: number }) {
   </div>;
 }
 
-/** 첫 페이지를 기다리는 동안 모바일 카드와 데스크톱 행 모양의 스켈레톤을 보여준다. */
-function LatestSkeleton() {
-  return <div aria-hidden="true" className="grid min-w-0 gap-3">
-    <div className="grid gap-2.5 md:hidden">
-      {Array.from({ length: 4 }, (_, index) => <div key={index} className="grid min-w-0 gap-2.5 rounded-2xl bg-white p-4 shadow-sm">
-        <div className="flex items-start justify-between gap-3">
-          <div className="grid min-w-0 flex-1 gap-2">
-            <div className="skeleton-shimmer h-5 w-4/5 rounded-full" />
-            <div className="skeleton-shimmer h-3.5 w-1/3 rounded-full" />
-          </div>
-          <div className="skeleton-shimmer h-6 w-20 shrink-0 rounded-full" />
-        </div>
-        <div className="grid gap-2 border-t border-stone-200 pt-2.5">
-          <div className="skeleton-shimmer h-3.5 w-full rounded-full" />
-          <div className="skeleton-shimmer h-3.5 w-2/3 rounded-full" />
-        </div>
-      </div>)}
-    </div>
-    <div className="hidden min-w-0 overflow-hidden rounded-2xl bg-white shadow-sm md:grid">
-      <div className="skeleton-shimmer h-11 w-full" />
-      {Array.from({ length: 6 }, (_, index) => <div key={index} className="grid h-12 min-w-0 grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_3rem] items-center gap-4 border-b border-stone-100 px-3 last:border-0">
-        <div className="skeleton-shimmer h-3.5 w-16 rounded-full" />
-        <div className="skeleton-shimmer h-3.5 w-3/4 rounded-full" />
-        <div className="skeleton-shimmer h-3.5 w-2/3 rounded-full" />
-        <div className="skeleton-shimmer h-3.5 w-1/2 rounded-full" />
-        <div className="skeleton-shimmer size-9 rounded-full" />
-      </div>)}
-    </div>
-  </div>;
-}
-
 /** 모바일 곡 카드다. 제목·가수·TJ 번호(탭하면 크게 보기)·담기를 전면에 두고 크레딧은 접어 둔다. */
 function LatestSongCard({ song }: { song: LatestSong }) {
   const { open, setOpen, cardProps } = useSongCardModal();
@@ -261,6 +234,7 @@ export function LatestSongs() {
   const [month, setMonth] = useState(() => currentKoreaMonth());
   const [nation, setNation] = useState<NationFilter>("ALL");
   const [date, setDate] = useState<string | null>(null);
+  const [sort, setSort] = useState<SongSort>(DEFAULT_SONG_SORT);
   const [currentMonth, setCurrentMonth] = useState(() => currentKoreaMonth());
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -271,6 +245,7 @@ export function LatestSongs() {
       setMonth(monthFromUrlSearch(window.location.search, now));
       setNation(nationFromUrlSearch(window.location.search));
       setDate(dateFromUrlSearch(window.location.search));
+      setSort(sortFromUrlSearch(window.location.search));
     };
     restore();
     window.addEventListener("popstate", restore);
@@ -278,8 +253,8 @@ export function LatestSongs() {
   }, []);
 
   const latest = useInfiniteQuery({
-    queryKey: ["latest-tj-songs", month, nation, date],
-    queryFn: ({ pageParam, signal }) => fetchLatestSongs(month, pageParam, nation, date, signal),
+    queryKey: ["latest-tj-songs", month, nation, date, sort],
+    queryFn: ({ pageParam, signal }) => fetchLatestSongs(month, pageParam, nation, date, sort, signal),
     initialPageParam: 1,
     getNextPageParam: nextLatestPageParam,
   });
@@ -287,8 +262,12 @@ export function LatestSongs() {
   const pages = latest.data?.pages;
   const firstPage = pages?.[0];
   const total = firstPage?.total ?? 0;
+  const titleSort = sort === "title";
   const songs = useMemo(() => dedupeByTjNumber(pages?.flatMap((page) => page.songs) ?? []), [pages]);
-  const groups = useMemo(() => groupSongsByPublishedAt(songs), [songs]);
+  // 가나다순에서는 등록일 헤더를 빼고 한 목록으로 보여준다. 최신순은 기존처럼 등록일별로 묶는다.
+  const groups = useMemo(() => titleSort
+    ? (songs.length > 0 ? [{ date: "", songs }] : [])
+    : groupSongsByPublishedAt(songs), [songs, titleSort]);
   const hasNextPage = latest.hasNextPage;
   const isFetchingNextPage = latest.isFetchingNextPage;
   const isFetchNextPageError = latest.isFetchNextPageError;
@@ -303,10 +282,10 @@ export function LatestSongs() {
     }, { rootMargin: "300px" });
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, month, nation, date]);
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, month, nation, date, sort]);
 
-  /** view·month·nation·date를 URL에 기록해 뒤로가기와 공유를 가능하게 한다. */
-  function writeUrl(nextMonth: string, nextNation: NationFilter, nextDate: string | null) {
+  /** view·month·nation·date·sort를 URL에 기록해 뒤로가기와 공유를 가능하게 한다. 기본값인 최신순은 sort를 붙이지 않는다. */
+  function writeUrl(nextMonth: string, nextNation: NationFilter, nextDate: string | null, nextSort: SongSort) {
     const params = new URLSearchParams(window.location.search);
     params.set("view", "latest");
     params.set("month", nextMonth);
@@ -314,13 +293,16 @@ export function LatestSongs() {
     else params.set("nation", nextNation);
     if (nextDate) params.set("date", nextDate);
     else params.delete("date");
+    const sortValue = sortToUrlValue(nextSort);
+    if (sortValue) params.set("sort", sortValue);
+    else params.delete("sort");
     params.delete("page");
     window.history.pushState({}, "", `${window.location.pathname}?${params}`);
   }
 
   /** 선택한 월로 이동하고 날짜 필터를 초기화한 뒤 새 데이터를 조회한다. */
   function navigate(nextMonth: string) {
-    writeUrl(nextMonth, nation, null);
+    writeUrl(nextMonth, nation, null, sort);
     setMonth(nextMonth);
     setDate(null);
   }
@@ -328,7 +310,7 @@ export function LatestSongs() {
   /** 국가 필터를 바꾸고 첫 페이지부터 다시 조회한다. */
   function changeNation(nextNation: NationFilter) {
     if (nextNation === nation) return;
-    writeUrl(month, nextNation, null);
+    writeUrl(month, nextNation, null, sort);
     setNation(nextNation);
     setDate(null);
   }
@@ -336,8 +318,15 @@ export function LatestSongs() {
   /** 날짜 헤더를 탭하면 해당 날짜만, 다시 탭하면 전체 월로 되돌린다. */
   function changeDate(nextDate: string | null) {
     if (nextDate === date) return;
-    writeUrl(month, nation, nextDate);
+    writeUrl(month, nation, nextDate, sort);
     setDate(nextDate);
+  }
+
+  /** 정렬 방식을 바꾸고 날짜 필터는 유지한 채 첫 페이지부터 다시 조회한다. */
+  function changeSort(nextSort: SongSort) {
+    if (nextSort === sort) return;
+    writeUrl(month, nation, date, nextSort);
+    setSort(nextSort);
   }
 
   const monthLabel = formatMonthLabel(month);
@@ -367,23 +356,24 @@ export function LatestSongs() {
           className={`min-h-[clamp(2rem,8.4vw,2.5rem)] shrink-0 whitespace-nowrap rounded-full px-[clamp(0.65rem,2.9vw,1rem)] text-[clamp(0.7rem,2.9vw,0.875rem)] font-bold transition-colors ${nation === filter.value ? "bg-[#4a154b] text-white shadow-sm" : "border border-white/70 bg-white/80 text-stone-600 hover:bg-white hover:text-[#4a154b]"}`}
         >{filter.label}</button>)}
       </div>
-      {date && <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <button type="button" onClick={() => changeDate(null)} aria-label={`${date} 날짜 필터 해제`} className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-[#4a154b] px-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#611f69] active:scale-95">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        {date ? <button type="button" onClick={() => changeDate(null)} aria-label={`${date} 날짜 필터 해제`} className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-[#4a154b] px-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#611f69] active:scale-95">
           <CalendarIcon />
           <span className="truncate tabular-nums">{date}</span>
           <span className="shrink-0 font-semibold text-white/80">· 필터 해제</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="size-3.5 shrink-0" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
-        </button>
-      </div>}
+        </button> : <span className="min-w-0" />}
+        <SortToggle value={sort} onChange={changeSort} className="ml-auto" />
+      </div>
     </header>
 
     {latest.isPending ? <>
       <LatestProgress loaded={0} total={0} />
-      <LatestSkeleton />
+      <SongResultsSkeleton viewMode={viewMode} kind="latest" label="신곡을 불러오는 중…" />
     </> : latest.isError && !latest.data ? <ErrorState message={errorMessage} onRetry={() => void latest.refetch()} /> : firstPage && total === 0 ? <EmptyState monthLabel={monthLabel} nationLabel={nationLabel} /> : latest.data ? <>
       {viewMode === "grid" ? <div className="grid min-w-0 gap-[clamp(0.9rem,4vw,1.25rem)]">
         {groups.map((group) => <section key={group.date || "unknown"} className="grid min-w-0 gap-[clamp(0.4rem,1.8vw,0.625rem)]">
-          <DateGroupHeader date={group.date} count={group.songs.length} dateActive={date === group.date} onSelectDate={(nextDate) => changeDate(date === nextDate ? null : nextDate)} />
+          {!titleSort && <DateGroupHeader date={group.date} count={group.songs.length} dateActive={date === group.date} onSelectDate={(nextDate) => changeDate(date === nextDate ? null : nextDate)} />}
           <ul className="grid min-w-0 grid-cols-2 gap-[clamp(0.4rem,2.2vw,0.75rem)] sm:grid-cols-3">
             {group.songs.map((song) => <LatestSongGridCard key={song.tj_number} song={song} />)}
           </ul>
@@ -391,7 +381,7 @@ export function LatestSongs() {
       </div> : <>
         <div className="grid min-w-0 gap-[clamp(0.9rem,4vw,1.25rem)] md:hidden">
           {groups.map((group) => <section key={group.date || "unknown"} className="grid min-w-0 gap-[clamp(0.4rem,1.8vw,0.625rem)]">
-            <DateGroupHeader date={group.date} count={group.songs.length} dateActive={date === group.date} onSelectDate={(nextDate) => changeDate(date === nextDate ? null : nextDate)} />
+            {!titleSort && <DateGroupHeader date={group.date} count={group.songs.length} dateActive={date === group.date} onSelectDate={(nextDate) => changeDate(date === nextDate ? null : nextDate)} />}
             <ul className="grid min-w-0 gap-[clamp(0.4rem,2vw,0.75rem)]">
               {group.songs.map((song) => <LatestSongCard key={song.tj_number} song={song} />)}
             </ul>
@@ -411,7 +401,7 @@ export function LatestSongs() {
               </tr>
             </thead>
             {groups.map((group) => <tbody key={group.date || "unknown"}>
-              <tr>
+              {!titleSort && <tr>
                 <th scope="colgroup" colSpan={6} className="border-b border-purple-100 bg-[#f9f0ff] px-3 py-2 text-left text-xs font-bold tracking-wide text-[#4a154b]">
                   {isValidDate(group.date)
                     ? <span className="inline-flex items-center gap-1.5">
@@ -423,7 +413,7 @@ export function LatestSongs() {
                       <span className="font-semibold text-[#4a154b]/70">· {group.songs.length}곡</span>
                     </span>}
                 </th>
-              </tr>
+              </tr>}
               {group.songs.map((song) => <tr key={song.tj_number} className="result-row border-b border-stone-200 last:border-0">
                 <td className="whitespace-nowrap px-3 py-3"><TjNumberBadge song={song} /></td>
                 <td className="px-3 py-3 [overflow-wrap:anywhere]">
@@ -440,7 +430,10 @@ export function LatestSongs() {
         </div>
       </>}
 
-      {isFetchingNextPage && <LatestProgress loaded={songs.length} total={total} />}
+      {isFetchingNextPage && <>
+        <LatestProgress loaded={songs.length} total={total} />
+        <SongResultsSkeleton viewMode={viewMode} kind="latest" label="다음 신곡을 불러오는 중…" count={viewMode === "grid" ? 3 : 2} tableRows={2} className="opacity-80" />
+      </>}
 
       {isFetchNextPageError && <div role="alert" className="grid justify-items-center gap-2 rounded-2xl border border-orange-100 bg-white p-4 text-center shadow-sm">
         <p className="text-sm font-semibold text-orange-800">다음 신곡을 불러오지 못했어요.</p>

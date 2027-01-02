@@ -12,6 +12,7 @@ import { formatSetlistCopyText } from "@/lib/setlist-copy";
 import { clearSungToday, readSungToday, toggleSungToday } from "@/lib/sung-today";
 import { useAuth } from "./auth-provider";
 import { useSetlist } from "./setlist-provider";
+import { ListHeaderSkeleton, SongResultsSkeleton } from "./song-skeletons";
 import { TjNumberBadge } from "./tj-number-badge";
 import { useSongCardModal } from "./use-song-card";
 import { ViewModeToggle } from "./view-mode-toggle";
@@ -148,7 +149,12 @@ export function MySetlist({ onNavigateView }: { onNavigateView?: (view: "search"
     }
   }
 
-  if (loading) return <div role="status" className="loading-panel flex items-center justify-center gap-3 rounded-2xl bg-white p-6 text-[#4a154b] shadow-sm"><span className="loading-spinner" aria-hidden="true" /><span className="font-semibold">셋리스트를 불러오고 있어요</span></div>;
+  if (loading) return <section className="grid min-w-0 gap-[clamp(0.75rem,3vw,1rem)] text-left">
+    <header className="grid min-w-0 gap-2">
+      <ListHeaderSkeleton />
+    </header>
+    <SongResultsSkeleton viewMode={viewMode} kind="setlist" label="셋리스트를 불러오고 있어요" />
+  </section>;
 
   const sungCount = songs.reduce((count, song) => count + (sungToday.has(song.tj_number) ? 1 : 0), 0);
 
